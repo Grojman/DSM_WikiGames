@@ -379,3 +379,9 @@ h1, h2, .page-title, .thread-title,
 .modal-msg { margin: 0 0 22px; overflow-wrap: anywhere; font-family: var(--user-content-font); font-size: calc(var(--user-content-font-size) * .8); }
 .modal-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 @media (max-width: 560px) { .modal-actions .btn { flex: 1; } }
+
+/* ---------- Categorías con forma de mando ----------
+ * Contenedor redondeado (carcasa) con el nombre en una cápsula más oscura y, a la derecha, los botones. */
+.chip.cat-chip, .cat-selected .chip.cat-chip { gap: 10px; padding: 5px 10px 5px 6px; border-radius: 999px; }
+.cat-chip::after { content: ""; flex: none; width: 36px; height: 36px; background: url('../assets/images/botones.svg') center / contain no-repeat; }
+.cat-chip-name { display: inline-flex; align-items: center; gap: 6px; padding: 4px 14px; border: 1px solid var(--border-color); border-radius: 999px; background: var(--bg-color); }

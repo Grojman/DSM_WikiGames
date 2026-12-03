@@ -135,7 +135,7 @@
             function renderSelected() {
                 const cats = [...selected].map((id) => CATEGORIAS.find((c) => c.id === id)).filter(Boolean);
                 $selected.innerHTML = cats
-                    .map((c) => `<button type="button" class="chip" data-id="${c.id}" title="Quitar ${UI.esc(c.name)}">${UI.esc(c.name)}${UI.ICONS.x}</button>`)
+                    .map((c) => `<button type="button" class="chip cat-chip" data-id="${c.id}" title="Quitar ${UI.esc(c.name)}"><span class="cat-chip-name">${UI.esc(c.name)}${UI.ICONS.x}</span></button>`)
                     .join("");
                 $hidden.innerHTML = cats.map((c) => `<input type="hidden" name="CategoriaIds" value="${c.id}">`).join("");
             }
