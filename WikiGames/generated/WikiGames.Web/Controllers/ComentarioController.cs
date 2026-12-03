@@ -218,34 +218,6 @@ public async Task<IActionResult> Details(int id)
     /*PROTECTED REGION END*/
     }
 
-    [HttpGet]
-    /*PROTECTED REGION ID(ComentarioController_Delete_GET_attributes) START*/
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> Delete(int id)
-    {
-    /*PROTECTED REGION ID(ComentarioController_Delete_GET_body) START*/
-
-        var entity = await _comentarioService.ReadOIDAsync(id);
-        if (entity is null) return NotFound();
-        return View(ComentarioAssembler.ToViewModel(entity));
-    /*PROTECTED REGION END*/
-    }
-
-    [HttpPost]
-    [ActionName("Delete")]
-    [ValidateAntiForgeryToken]
-    /*PROTECTED REGION ID(ComentarioController_DeleteConfirmed_POST_attributes) START*/
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> DeleteConfirmed(int id)
-    {
-    /*PROTECTED REGION ID(ComentarioController_DeleteConfirmed_POST_body) START*/
-
-        if (!ModelState.IsValid) return View("Delete", new WikiGames.Web.ViewModels.ComentarioViewModel());
-        await _comentarioService.DestroyAsync(id);
-        return RedirectToAction(nameof(Index));
-    /*PROTECTED REGION END*/
-    }
-
     [HttpPost]
     [ValidateAntiForgeryToken]
     /*PROTECTED REGION ID(ComentarioController_AddComentarioAsociado_POST_attributes) START*/

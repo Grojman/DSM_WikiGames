@@ -193,34 +193,6 @@ public partial class AccionSistemaController : Controller
     }
 
     [HttpGet]
-    /*PROTECTED REGION ID(AccionSistemaController_Delete_GET_attributes) START*/
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> Delete(int id)
-    {
-    /*PROTECTED REGION ID(AccionSistemaController_Delete_GET_body) START*/
-
-        var entity = await _accionSistemaService.ReadOIDAsync(id);
-        if (entity is null) return NotFound();
-        return View(AccionSistemaAssembler.ToViewModel(entity));
-    /*PROTECTED REGION END*/
-    }
-
-    [HttpPost]
-    [ActionName("Delete")]
-    [ValidateAntiForgeryToken]
-    /*PROTECTED REGION ID(AccionSistemaController_DeleteConfirmed_POST_attributes) START*/
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> DeleteConfirmed(int id)
-    {
-    /*PROTECTED REGION ID(AccionSistemaController_DeleteConfirmed_POST_body) START*/
-
-        if (!ModelState.IsValid) return View("Delete", new WikiGames.Web.ViewModels.AccionSistemaViewModel());
-        await _accionSistemaService.DestroyAsync(id);
-        return RedirectToAction(nameof(Index));
-    /*PROTECTED REGION END*/
-    }
-
-    [HttpGet]
     /*PROTECTED REGION ID(AccionSistemaController_FindByFechaLinQ_GET_attributes) START*/
     /*PROTECTED REGION END*/
     public async Task<IActionResult> FindByFechaLinQ(DateTime p_fecha)

@@ -11,8 +11,16 @@ public sealed class VideojuegoViewModel : IValidatableObject
     [Required(ErrorMessage = "Debes indicar {0}.")]
     public string Enlace { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Debes indicar {0}.")]
-    public string Imagen { get; set; } = string.Empty;
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+    [Microsoft.AspNetCore.Mvc.ModelBinding.Validation.ValidateNever]
+    [System.ComponentModel.ReadOnly(true)]
+    [UIHint("HariaImage")]
+    public string? Imagen { get; set; }
+
+    [DataType(DataType.Upload)]
+    [Display(Name = "imagen")]
+    [System.Text.Json.Serialization.JsonIgnore]
+    public Microsoft.AspNetCore.Http.IFormFile? ImagenUpload { get; set; }
 
     [UIHint("HariaReadOnly:Create")]
     [EnumDataType(typeof(WikiGames.Domain.Enums.EstadoContenido), ErrorMessage = "El valor de {0} no es válido.")]

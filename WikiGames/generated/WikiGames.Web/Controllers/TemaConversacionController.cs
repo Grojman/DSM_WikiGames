@@ -48,6 +48,7 @@ public partial class TemaConversacionController : Controller
     /*PROTECTED REGION ID(TemaConversacionController_Details_GET_attributes) START*/
     /*PROTECTED REGION END*/
 [HttpGet]
+[AllowAnonymous]
 public async Task<IActionResult> Details(int id)
 {
     var entity = await _temaConversacionService.ReadOIDAsync(id);
@@ -73,14 +74,20 @@ public async Task<IActionResult> Details(int id)
     [HttpGet]
     /*PROTECTED REGION ID(TemaConversacionController_Create_GET_attributes) START*/
     /*PROTECTED REGION END*/
-    public async Task<IActionResult> Create()
+    public async Task<IActionResult> Create(int videojuegoId)
     {
-    /*PROTECTED REGION ID(TemaConversacionController_Create_GET_body) START*/
+    /*PROTECTED REGION ID(TemaConversacionController_Create_GET_body) ENABLED START*/
 
-        var model = new WikiGames.Web.ViewModels.TemaConversacionViewModel();
+        // Se entra desde la página de conversaciones de un videojuego, que indica su id.
+        await using var unitOfWork = _formUnitOfWorkFactory.Create();
+        var videojuego = await VideojuegoVisibleAsync(unitOfWork, videojuegoId);
+        if (videojuego is null) return NotFound();
 
-        await LoadFormOptionsAsync(model);
-        return View(model);
+        return View(new WikiGames.Web.ViewModels.TemaConversacionViewModel
+        {
+            VideojuegoId = videojuego.Id,
+            VideojuegoLabel = videojuego.Titulo,
+        });
     /*PROTECTED REGION END*/
     }
 
@@ -90,10 +97,13 @@ public async Task<IActionResult> Details(int id)
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Create(WikiGames.Web.ViewModels.TemaConversacionViewModel model)
     {
-    /*PROTECTED REGION ID(TemaConversacionController_Create_POST_body) START*/
+    /*PROTECTED REGION ID(TemaConversacionController_Create_POST_body) ENABLED START*/
 
 
         await using var unitOfWork = _formUnitOfWorkFactory.Create();
+        var videojuego = await VideojuegoVisibleAsync(unitOfWork, model.VideojuegoId);
+        if (videojuego is null) return NotFound();
+        model.VideojuegoLabel = videojuego.Titulo;
         var service = new global::WikiGames.Application.Services.TemaConversacionService(unitOfWork);
 
 
@@ -134,7 +144,7 @@ public async Task<IActionResult> Details(int id)
             return View(model);
         }
 
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction("Conversaciones", "Videojuego", new { id = videojuego.Id });
     /*PROTECTED REGION END*/
     }
 
@@ -208,19 +218,6 @@ public async Task<IActionResult> Details(int id)
     /*PROTECTED REGION END*/
     }
 
-    [HttpGet]
-    /*PROTECTED REGION ID(TemaConversacionController_Delete_GET_attributes) START*/
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> Delete(int id)
-    {
-    /*PROTECTED REGION ID(TemaConversacionController_Delete_GET_body) START*/
-
-        var entity = await _temaConversacionService.ReadOIDAsync(id);
-        if (entity is null) return NotFound();
-        return View(TemaConversacionAssembler.ToViewModel(entity));
-    /*PROTECTED REGION END*/
-    }
-
     [HttpPost]
     [ActionName("Delete")]
     [ValidateAntiForgeryToken]
@@ -228,9 +225,9 @@ public async Task<IActionResult> Details(int id)
     /*PROTECTED REGION END*/
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-    /*PROTECTED REGION ID(TemaConversacionController_DeleteConfirmed_POST_body) START*/
+    /*PROTECTED REGION ID(TemaConversacionController_DeleteConfirmed_POST_body) ENABLED START*/
 
-        if (!ModelState.IsValid) return View("Delete", new WikiGames.Web.ViewModels.TemaConversacionViewModel());
+        if (!ModelState.IsValid) return BadRequest(ModelState);
         await _temaConversacionService.DestroyAsync(id);
         return RedirectToAction(nameof(Index));
     /*PROTECTED REGION END*/

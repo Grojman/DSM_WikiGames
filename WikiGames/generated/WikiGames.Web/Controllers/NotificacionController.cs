@@ -119,34 +119,6 @@ public partial class NotificacionController : Controller
     /*PROTECTED REGION END*/
     }
 
-    [HttpGet]
-    /*PROTECTED REGION ID(NotificacionController_Delete_GET_attributes) START*/
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> Delete(int id)
-    {
-    /*PROTECTED REGION ID(NotificacionController_Delete_GET_body) START*/
-
-        var entity = await _notificacionService.ReadOIDAsync(id);
-        if (entity is null) return NotFound();
-        return View(NotificacionAssembler.ToViewModel(entity));
-    /*PROTECTED REGION END*/
-    }
-
-    [HttpPost]
-    [ActionName("Delete")]
-    [ValidateAntiForgeryToken]
-    /*PROTECTED REGION ID(NotificacionController_DeleteConfirmed_POST_attributes) START*/
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> DeleteConfirmed(int id)
-    {
-    /*PROTECTED REGION ID(NotificacionController_DeleteConfirmed_POST_body) START*/
-
-        if (!ModelState.IsValid) return View("Delete", new WikiGames.Web.ViewModels.NotificacionViewModel());
-        await _notificacionService.DestroyAsync(id);
-        return RedirectToAction(nameof(Index));
-    /*PROTECTED REGION END*/
-    }
-
     [HttpPost]
     [ValidateAntiForgeryToken]
     /*PROTECTED REGION ID(NotificacionController_AddDenuncia_POST_attributes) START*/

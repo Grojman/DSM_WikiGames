@@ -35,7 +35,6 @@ public static class VideojuegoAssembler
         ArgumentNullException.ThrowIfNull(entity);
         entity.Titulo = model.Titulo;
         entity.Enlace = model.Enlace;
-        entity.Imagen = model.Imagen;
         entity.Estado = model.Estado;
         entity.PuntuacionMedia = model.PuntuacionMedia;
         entity.Texto = model.Texto;

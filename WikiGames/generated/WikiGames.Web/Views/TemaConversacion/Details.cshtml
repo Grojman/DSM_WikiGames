@@ -33,7 +33,11 @@
             @if (esAutor)
             {
                 <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm">Editar</a>
-                <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-sm btn-ghost btn-danger"><span data-icon="trash"></span>Eliminar</a>
+                <form class="inline-form" method="post" asp-action="Delete" asp-route-id="@Model.Id"
+                      data-confirm-title="Eliminar conversación" data-confirm-ok="Eliminar"
+                      data-confirm="¿Eliminar la conversación «@Model.Titulo»? Esta acción no se puede deshacer.">
+                    <button type="submit" class="btn btn-sm btn-ghost btn-danger"><span data-icon="trash"></span>Eliminar</button>
+                </form>
             }
         </div>
     </article>

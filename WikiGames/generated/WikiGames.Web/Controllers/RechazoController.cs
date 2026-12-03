@@ -192,34 +192,6 @@ public partial class RechazoController : Controller
     /*PROTECTED REGION END*/
     }
 
-    [HttpGet]
-    /*PROTECTED REGION ID(RechazoController_Delete_GET_attributes) START*/
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> Delete(int id)
-    {
-    /*PROTECTED REGION ID(RechazoController_Delete_GET_body) START*/
-
-        var entity = await _rechazoService.ReadOIDAsync(id);
-        if (entity is null) return NotFound();
-        return View(RechazoAssembler.ToViewModel(entity));
-    /*PROTECTED REGION END*/
-    }
-
-    [HttpPost]
-    [ActionName("Delete")]
-    [ValidateAntiForgeryToken]
-    /*PROTECTED REGION ID(RechazoController_DeleteConfirmed_POST_attributes) START*/
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> DeleteConfirmed(int id)
-    {
-    /*PROTECTED REGION ID(RechazoController_DeleteConfirmed_POST_body) START*/
-
-        if (!ModelState.IsValid) return View("Delete", new WikiGames.Web.ViewModels.RechazoViewModel());
-        await _rechazoService.DestroyAsync(id);
-        return RedirectToAction(nameof(Index));
-    /*PROTECTED REGION END*/
-    }
-
     /*PROTECTED REGION ID(RechazoController_method_LoadFormOptionsAsync_WikiGamesWebViewModelsRechazoViewModel) START*/
     private async Task LoadFormOptionsAsync(WikiGames.Web.ViewModels.RechazoViewModel model)
     {

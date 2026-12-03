@@ -6,5 +6,5 @@
 }
 else
 {
-    <img src="@Url.Content(Model.Imagen)" alt="@Model.Titulo" loading="lazy" onerror="this.outerHTML=this.nextElementSibling.innerHTML"><template><div class="cover-ph"><span>@Model.Titulo</span></div></template>
+    <img src="@Url.Content(WikiGames.Web.Utils.Paginas.WikiGamesPaginas.ImagenUrl(Model.Imagen))" alt="@Model.Titulo" loading="lazy" onerror="this.outerHTML=this.nextElementSibling.innerHTML"><template><div class="cover-ph"><span>@Model.Titulo</span></div></template>
 }

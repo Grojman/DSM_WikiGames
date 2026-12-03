@@ -137,34 +137,6 @@ public partial class DenunciaController : Controller
     /*PROTECTED REGION END*/
     }
 
-    [HttpGet]
-    /*PROTECTED REGION ID(DenunciaController_Delete_GET_attributes) START*/
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> Delete(int id)
-    {
-    /*PROTECTED REGION ID(DenunciaController_Delete_GET_body) START*/
-
-        var entity = await _denunciaService.ReadOIDAsync(id);
-        if (entity is null) return NotFound();
-        return View(DenunciaAssembler.ToViewModel(entity));
-    /*PROTECTED REGION END*/
-    }
-
-    [HttpPost]
-    [ActionName("Delete")]
-    [ValidateAntiForgeryToken]
-    /*PROTECTED REGION ID(DenunciaController_DeleteConfirmed_POST_attributes) START*/
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> DeleteConfirmed(int id)
-    {
-    /*PROTECTED REGION ID(DenunciaController_DeleteConfirmed_POST_body) START*/
-
-        if (!ModelState.IsValid) return View("Delete", new WikiGames.Web.ViewModels.DenunciaViewModel());
-        await _denunciaService.DestroyAsync(id);
-        return RedirectToAction(nameof(Index));
-    /*PROTECTED REGION END*/
-    }
-
     [HttpPost]
     [ValidateAntiForgeryToken]
     /*PROTECTED REGION ID(DenunciaController_AddDenunciado_POST_attributes) START*/

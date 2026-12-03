@@ -128,34 +128,6 @@ public partial class ValoracionController : Controller
     }
 
     [HttpGet]
-    /*PROTECTED REGION ID(ValoracionController_Delete_GET_attributes) START*/
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> Delete(int id)
-    {
-    /*PROTECTED REGION ID(ValoracionController_Delete_GET_body) START*/
-
-        var entity = await _valoracionService.ReadOIDAsync(id);
-        if (entity is null) return NotFound();
-        return View(ValoracionAssembler.ToViewModel(entity));
-    /*PROTECTED REGION END*/
-    }
-
-    [HttpPost]
-    [ActionName("Delete")]
-    [ValidateAntiForgeryToken]
-    /*PROTECTED REGION ID(ValoracionController_DeleteConfirmed_POST_attributes) START*/
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> DeleteConfirmed(int id)
-    {
-    /*PROTECTED REGION ID(ValoracionController_DeleteConfirmed_POST_body) START*/
-
-        if (!ModelState.IsValid) return View("Delete", new WikiGames.Web.ViewModels.ValoracionViewModel());
-        await _valoracionService.DestroyAsync(id);
-        return RedirectToAction(nameof(Index));
-    /*PROTECTED REGION END*/
-    }
-
-    [HttpGet]
     /*PROTECTED REGION ID(ValoracionController_FindByPuntuacion_GET_attributes) START*/
     /*PROTECTED REGION END*/
     public async Task<IActionResult> FindByPuntuacion(float puntuacion)

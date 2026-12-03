@@ -8,6 +8,7 @@ using WikiGames.Web.Assemblers;
 
 using WikiGames.Domain.Enums;
 using WikiGames.Application.Exceptions;
+using WikiGames.Web.Models.Usuarios;
 using WikiGames.Web.Utils.Paginas;
 /*PROTECTED REGION END*/
 
@@ -79,6 +80,18 @@ public partial class TemaConversacionController
             Add(raiz, 0);
 
         return result;
+    }
+
+    /// <summary>El videojuego, o null si no existe o el usuario actual no puede verlo (misma regla que su ficha).</summary>
+    private async Task<Videojuego?> VideojuegoVisibleAsync(WikiGames.Application.Abstractions.IUnitOfWork unitOfWork, int? id)
+    {
+        if (id is not int videojuegoId) return null;
+        var entity = await unitOfWork.VideojuegoRepository.ReadAsync(videojuegoId);
+        if (entity is null) return null;
+        return entity.Estado == EstadoContenido.Aprobado
+            || User.IsUsuario<ModeradorModel>()
+            || (WikiGamesPaginas.UsuarioActualId(User) is int usuarioId && entity.UsuarioCreador?.Id == usuarioId)
+            ? entity : null;
     }
 
     /// <summary>Crea una respuesta del usuario actual a un comentario del tema.</summary>

@@ -33,7 +33,7 @@
                 <div id="dz-content">
                     @if (!string.IsNullOrWhiteSpace(Model.ImagenActual))
                     {
-                        <img src="@Url.Content(Model.ImagenActual)" alt="@Model.Titulo" onerror="this.style.display='none'">
+                        <img src="@Url.Content(WikiGames.Web.Utils.Paginas.WikiGamesPaginas.ImagenUrl(Model.ImagenActual))" alt="@Model.Titulo" onerror="this.style.display='none'">
                         <div class="hint">Haz clic o arrastra una nueva imagen PNG o JPEG para reemplazarla</div>
                     }
                     else

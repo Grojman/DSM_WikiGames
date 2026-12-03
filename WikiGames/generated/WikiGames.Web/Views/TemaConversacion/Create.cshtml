@@ -41,12 +41,9 @@
 
             <br /><br />
 
-            <label asp-for="VideojuegoId" class="label"></label>
-            <select asp-for="VideojuegoId"
-                    asp-items="Model.VideojuegoOptions"
-                    class="field">
-                <option value="">Selecciona un videojuego...</option>
-            </select>
+            <span class="label">Videojuego</span>
+            <p class="videogame-font" style="margin: 0;">@Model.VideojuegoLabel</p>
+            <input asp-for="VideojuegoId" type="hidden" />
             <span asp-validation-for="VideojuegoId" class="text-danger"></span>
 
             <input asp-for="NumeroMeGusta" type="hidden" value="0" />
@@ -57,8 +54,9 @@
 
             <div class="form-actions">
                 <a class="btn btn-ghost"
-                   asp-controller="Home"
-                   asp-action="Index">
+                   asp-controller="Videojuego"
+                   asp-action="Conversaciones"
+                   asp-route-id="@Model.VideojuegoId">
                     Cancelar
                 </a>
 

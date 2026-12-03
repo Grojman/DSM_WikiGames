@@ -86,36 +86,6 @@ public partial class ContenidoController
     /*PROTECTED REGION END*/
     }
 
-    [HttpGet]
-    /*PROTECTED REGION ID(ContenidoController_Delete_GET_attributes) START*/
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> Delete(int id)
-    {
-    /*PROTECTED REGION ID(ContenidoController_Delete_GET_body) ENABLED START*/
-
-        var entity = await _contenidoService.ReadOIDAsync(id);
-        if (entity is null) return NotFound();
-        return View(ContenidoAssembler.ToViewModel(entity));
-    /*PROTECTED REGION END*/
-    }
-
-    [HttpPost]
-    [ActionName("Delete")]
-    [ValidateAntiForgeryToken]
-    /*PROTECTED REGION ID(ContenidoController_DeleteConfirmed_POST_attributes) START*/
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> DeleteConfirmed(int id)
-    {
-    /*PROTECTED REGION ID(ContenidoController_DeleteConfirmed_POST_body) ENABLED START*/
-
-        if (!ModelState.IsValid) return View("Delete", new WikiGames.Web.ViewModels.ContenidoViewModel());
-        await using var unitOfWork = _useCaseUnitOfWorkFactory.Create();
-        var useCase = new global::WikiGames.Application.UseCases.Contenido.ContenidoUseCase(unitOfWork);
-        await useCase.DestroyAsync(id);
-        return RedirectToAction(nameof(Index));
-    /*PROTECTED REGION END*/
-    }
-
     [HttpPost]
     [ValidateAntiForgeryToken]
     /*PROTECTED REGION ID(ContenidoController_DarMeGusta_POST_attributes) START*/

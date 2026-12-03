@@ -68,38 +68,6 @@ public partial class UsuarioController
     /*PROTECTED REGION END*/
     }
 
-    [HttpGet]
-    /*PROTECTED REGION ID(UsuarioController_Delete_GET_attributes) ENABLED START*/
-    [Authorize(Roles = UserRoles.Administrador)]
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> Delete(int id)
-    {
-    /*PROTECTED REGION ID(UsuarioController_Delete_GET_body) ENABLED START*/
-
-        var entity = await _usuarioService.ReadOIDAsync(id);
-        if (entity is null) return NotFound();
-        return View(UsuarioAssembler.ToViewModel(entity));
-    /*PROTECTED REGION END*/
-    }
-
-    [HttpPost]
-    [ActionName("Delete")]
-    [ValidateAntiForgeryToken]
-    /*PROTECTED REGION ID(UsuarioController_DeleteConfirmed_POST_attributes) ENABLED START*/
-    [Authorize(Roles = UserRoles.Administrador)]
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> DeleteConfirmed(int id)
-    {
-    /*PROTECTED REGION ID(UsuarioController_DeleteConfirmed_POST_body) ENABLED START*/
-
-        if (!ModelState.IsValid) return View("Delete", new WikiGames.Web.ViewModels.UsuarioViewModel());
-        await using var unitOfWork = _useCaseUnitOfWorkFactory.Create();
-        var useCase = new global::WikiGames.Application.UseCases.Usuario.UsuarioUseCase(unitOfWork);
-        await useCase.DestroyAsync(id);
-        return RedirectToAction(nameof(Index));
-    /*PROTECTED REGION END*/
-    }
-
     // =====================================================================
     // Página WikiGames "Usuarios" (admin-usuarios.html). Solo administradores.
     // Acciones enteramente manuales: HARIA las conserva al regenerar.

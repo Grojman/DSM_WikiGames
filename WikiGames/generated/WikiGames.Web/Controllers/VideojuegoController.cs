@@ -126,7 +126,7 @@ public partial class VideojuegoController : Controller
                 ? await unitOfWork.UsuarioRepository.ReadAsync(referenceRowValoracionesUsuarioCreador) ?? throw new InvalidOperationException("El registro seleccionado de Usuario ya no existe.") : null!;
                 submittedValoraciones.Add(child);
             }
-            await service.ModifyAsync(id, model.Texto, model.FechaCreacion, model.NumeroMeGusta, model.Titulo, model.Enlace, model.Imagen, model.Estado, model.PuntuacionMedia, model.UsuarioCreadorId.GetValueOrDefault());
+            await service.ModifyAsync(id, model.Texto, model.FechaCreacion, model.NumeroMeGusta, model.Titulo, model.Enlace, entity.Imagen, model.Estado, model.PuntuacionMedia, model.UsuarioCreadorId.GetValueOrDefault());
             entity.Rechazo = model.RechazoId is int referenceRechazo
                 ? await unitOfWork.RechazoRepository.ReadAsync(referenceRechazo) ?? throw new InvalidOperationException("El registro seleccionado de Rechazo ya no existe.") : null!;
             entity.UsuarioCreador = model.UsuarioCreadorId is int referenceUsuarioCreador
@@ -151,34 +151,6 @@ public partial class VideojuegoController : Controller
             return View(model);
         }
 
-        return RedirectToAction(nameof(Index));
-    /*PROTECTED REGION END*/
-    }
-
-    [HttpGet]
-    /*PROTECTED REGION ID(VideojuegoController_Delete_GET_attributes) START*/
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> Delete(int id)
-    {
-    /*PROTECTED REGION ID(VideojuegoController_Delete_GET_body) START*/
-
-        var entity = await _videojuegoService.ReadOIDAsync(id);
-        if (entity is null) return NotFound();
-        return View(VideojuegoAssembler.ToViewModel(entity));
-    /*PROTECTED REGION END*/
-    }
-
-    [HttpPost]
-    [ActionName("Delete")]
-    [ValidateAntiForgeryToken]
-    /*PROTECTED REGION ID(VideojuegoController_DeleteConfirmed_POST_attributes) START*/
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> DeleteConfirmed(int id)
-    {
-    /*PROTECTED REGION ID(VideojuegoController_DeleteConfirmed_POST_body) START*/
-
-        if (!ModelState.IsValid) return View("Delete", new WikiGames.Web.ViewModels.VideojuegoViewModel());
-        await _videojuegoService.DestroyAsync(id);
         return RedirectToAction(nameof(Index));
     /*PROTECTED REGION END*/
     }

@@ -9,6 +9,7 @@ using WikiGames.Web.Assemblers;
 using WikiGames.Domain.Enums;
 using WikiGames.Application.Exceptions;
 using WikiGames.Web.Models.Usuarios;
+using WikiGames.Web.Utils.Files;
 using WikiGames.Web.Utils.Paginas;
 using WikiGames.Web.Utils.Security;
 using WikiGames.Web.ViewModels.Paginas;
@@ -93,7 +94,7 @@ public partial class VideojuegoController
                 ? await unitOfWork.UsuarioRepository.ReadAsync(referenceRowValoracionesUsuarioCreador) ?? throw new InvalidOperationException("El registro seleccionado de Usuario ya no existe.") : null!;
                 submittedValoraciones.Add(child);
             }
-            var entity = await service.NewCustomizedAsync(model.Texto, model.Titulo, model.Enlace, model.Imagen, model.UsuarioCreadorId.GetValueOrDefault());
+            var entity = await service.NewCustomizedAsync(model.Texto, model.Titulo, model.Enlace, string.Empty, model.UsuarioCreadorId.GetValueOrDefault());
             entity.Rechazo = model.RechazoId is int referenceRechazo
                 ? await unitOfWork.RechazoRepository.ReadAsync(referenceRechazo) ?? throw new InvalidOperationException("El registro seleccionado de Rechazo ya no existe.") : null!;
             entity.UsuarioCreador = model.UsuarioCreadorId is int referenceUsuarioCreador
@@ -274,7 +275,7 @@ public partial class VideojuegoController
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Nuevo(NuevoVideojuegoViewModel model,
-        [FromServices] IWebHostEnvironment environment, [FromServices] IConfiguration configuration)
+        [FromServices] IWebFileStorage files)
     {
         var usuarioId = WikiGamesPaginas.UsuarioActualId(User);
         if (usuarioId is null) return Challenge();
@@ -286,8 +287,7 @@ public partial class VideojuegoController
             ModelState.AddModelError(nameof(model.CategoriaIds), "Selecciona categorías existentes.");
         if (string.IsNullOrWhiteSpace(model.Titulo))
             ModelState.AddModelError(nameof(model.Titulo), "El título es obligatorio.");
-        if (model.Imagen is not null && WikiGamesPaginas.ValidarImagen(model.Imagen, configuration) is string imageError)
-            ModelState.AddModelError(nameof(model.Imagen), imageError);
+        await ValidarImagenAsync(model.Imagen, files);
         if (!ModelState.IsValid)
         {
             model.Categorias = WikiGamesPaginas.ArbolCategorias(categorias);
@@ -311,20 +311,24 @@ public partial class VideojuegoController
 
         if (model.Imagen is not null || model.CategoriaIds.Count > 0)
         {
+            string? imagen = null;
+            var commitIniciado = false;
             try
             {
-                var imagen = model.Imagen is null ? null
-                    : await WikiGamesPaginas.GuardarImagenAsync(model.Imagen, environment, configuration, "Videojuego", "Imagen", entity.Id, HttpContext.RequestAborted);
+                if (model.Imagen is not null)
+                    imagen = await files.SaveAsync(model.Imagen, "Videojuego", "Imagen", entity.Id, HttpContext.RequestAborted);
                 await unitOfWork.BeginTransactionAsync("MVC.Videojuego.Nuevo.ImagenCategorias");
                 if (imagen is not null) entity.Imagen = imagen;
                 foreach (var categoria in categorias.Where(c => model.CategoriaIds.Contains(c.Id)))
                     if (!entity.Categorias.Contains(categoria)) entity.Categorias.Add(categoria);
                 await unitOfWork.VideojuegoRepository.SaveAsync(entity);
+                commitIniciado = true;
                 await unitOfWork.CommitAsync();
             }
             catch (Exception error) when (error is not OperationCanceledException)
             {
                 await unitOfWork.RollbackAsync();
+                if (!commitIniciado) await files.DeleteNewAsync(imagen);
                 _logger.LogError(error, "Videojuego {Id} created, but its image or categories could not be saved.", entity.Id);
                 TempData["Toast"] = $"«{entity.Titulo}» enviado, pero no se han podido guardar la imagen o las categorías";
                 return RedirectToAction(nameof(Nuevo));
@@ -333,6 +337,13 @@ public partial class VideojuegoController
 
         TempData["Toast"] = $"«{entity.Titulo}» enviado para revisión";
         return RedirectToAction(nameof(Nuevo));
+    }
+
+    private async Task ValidarImagenAsync(IFormFile? imagen, IWebFileStorage files)
+    {
+        if (imagen is null) return;
+        try { await files.ValidateAsync(imagen, HttpContext.RequestAborted); }
+        catch (InvalidDataException error) { ModelState.AddModelError("Imagen", error.Message); }
     }
 
     /// <summary>Un videojuego no aprobado solo lo ven su creador y los moderadores/administradores.</summary>
@@ -416,6 +427,22 @@ public partial class VideojuegoController
         }
 
         return RedirectToAction(nameof(Ficha), new { id });
+    }
+
+    /// <summary>Mis favoritos · Videojuegos que el usuario actual ha marcado como favoritos.</summary>
+    [HttpGet]
+    public async Task<IActionResult> Favoritos()
+    {
+        var usuarioId = WikiGamesPaginas.UsuarioActualId(User);
+        if (usuarioId is null) return Challenge();
+
+        await using var unitOfWork = _formUnitOfWorkFactory.Create();
+        var favoritos = (await unitOfWork.VideojuegoRepository.ReadAllAsync())
+            .Where(v => v.UsuarioFavorito.Any(u => u.Id == usuarioId.Value) && PuedeVerVideojuego(v))
+            .OrderBy(v => v.Titulo, StringComparer.CurrentCultureIgnoreCase)
+            .Select(VideojuegoAssembler.ToViewModel)
+            .ToList();
+        return View(favoritos);
     }
 
     /// <summary>Alterna el estado de Favorito del usuario actual sobre un videojuego.</summary>
@@ -534,7 +561,7 @@ public partial class VideojuegoController
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Editar(int id, EditarVideojuegoViewModel model,
-        [FromServices] IWebHostEnvironment environment, [FromServices] IConfiguration configuration)
+        [FromServices] IWebFileStorage files)
     {
         var usuarioId = WikiGamesPaginas.UsuarioActualId(User);
         if (usuarioId is null) return Challenge();
@@ -552,18 +579,20 @@ public partial class VideojuegoController
             ModelState.AddModelError(nameof(model.CategoriaIds), "Selecciona categorías existentes.");
         if (string.IsNullOrWhiteSpace(model.Titulo))
             ModelState.AddModelError(nameof(model.Titulo), "El título es obligatorio.");
-        if (model.Imagen is not null && WikiGamesPaginas.ValidarImagen(model.Imagen, configuration) is string imageError)
-            ModelState.AddModelError(nameof(model.Imagen), imageError);
+        await ValidarImagenAsync(model.Imagen, files);
         if (!ModelState.IsValid)
         {
             model.Categorias = WikiGamesPaginas.ArbolCategorias(categorias);
             return View(model);
         }
 
+        var imagenAnterior = entity.Imagen;
+        string? nuevaImagen = null;
+        var commitIniciado = false;
         try
         {
-            var nuevaImagen = model.Imagen is null ? null
-                : await WikiGamesPaginas.GuardarImagenAsync(model.Imagen, environment, configuration, "Videojuego", "Imagen", entity.Id, HttpContext.RequestAborted);
+            if (model.Imagen is not null)
+                nuevaImagen = await files.SaveAsync(model.Imagen, "Videojuego", "Imagen", entity.Id, HttpContext.RequestAborted);
 
             await unitOfWork.BeginTransactionAsync("MVC.Videojuego.Editar");
             entity.Titulo = model.Titulo.Trim();
@@ -576,16 +605,21 @@ public partial class VideojuegoController
                 entity.Categorias.Add(categoria);
 
             await unitOfWork.VideojuegoRepository.SaveAsync(entity);
+            commitIniciado = true;
             await unitOfWork.CommitAsync();
         }
         catch (Exception error) when (error is not OperationCanceledException)
         {
             await unitOfWork.RollbackAsync();
+            if (!commitIniciado) await files.DeleteNewAsync(nuevaImagen);
             _logger.LogError(error, "Could not update Videojuego {Id}.", id);
             ModelState.AddModelError(string.Empty, "No se han podido guardar los cambios. Inténtalo de nuevo.");
             model.Categorias = WikiGamesPaginas.ArbolCategorias(categorias);
             return View(model);
         }
+
+        // La portada anterior solo se borra cuando la nueva ya está confirmada en la base de datos.
+        if (nuevaImagen is not null) await files.DeleteReplacedAsync(WikiGamesPaginas.ImagenGestionada(imagenAnterior));
 
         TempData["Toast"] = $"«{entity.Titulo}» actualizado";
         return RedirectToAction(nameof(Ficha), new { id });
@@ -594,7 +628,7 @@ public partial class VideojuegoController
     /// <summary>Elimina un videojuego (su autor o un moderador/administrador).</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> EliminarFicha(int id, string? origen)
+    public async Task<IActionResult> EliminarFicha(int id, string? origen, [FromServices] IWebFileStorage files)
     {
         var usuarioId = WikiGamesPaginas.UsuarioActualId(User);
         if (usuarioId is null) return Challenge();
@@ -608,6 +642,7 @@ public partial class VideojuegoController
         if (!esDueno && !esModerador) return Forbid();
 
         var titulo = entity.Titulo;
+        var imagen = entity.Imagen;
         try
         {
             async Task LimpiarContenidoAsync(Contenido contenido)
@@ -692,6 +727,9 @@ public partial class VideojuegoController
             TempData["Toast"] = $"No se ha podido eliminar «{titulo}»";
             return RedirectToAction(nameof(Ficha), new { id });
         }
+
+        // Solo borra el archivo si HariaWeb:Files:DeleteFilesOnEntityDelete está activado.
+        await files.DeleteEntityFileAsync(WikiGamesPaginas.ImagenGestionada(imagen));
 
         TempData["Toast"] = $"Videojuego «{titulo}» eliminado";
         return string.Equals(origen, "pendientes", StringComparison.OrdinalIgnoreCase)

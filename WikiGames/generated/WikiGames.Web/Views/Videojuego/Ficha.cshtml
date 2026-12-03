@@ -89,8 +89,8 @@
 
                 <form class="inline-form" method="post" asp-controller="Videojuego" asp-action="AlternarFavorito" asp-route-id="@v.Id">
                     <button type="submit" class="btn @(Model.EsFavorito ? "btn-active" : "")" title="@(Model.EsFavorito ? "Quitar de favoritos" : "Añadir a favoritos")">
-                        <span data-icon="@(Model.EsFavorito ? "check" : "plus")"></span>
-                        <span>@(Model.EsFavorito ? "En favoritos" : "Favorito")</span>
+                        <span data-icon="favorite"></span>
+                        <span>@(Model.EsFavorito ? "En favoritos" : "Añadir a favoritos")</span>
                     </button>
                 </form>
 
