@@ -92,38 +92,58 @@ public partial class NotificacionController
     // =====================================================================
 
     [HttpGet]
-    public async Task<IActionResult> Lista(string? q)
+public async Task<IActionResult> Lista(string? q, DateTime? fecha)
+{
+    var usuarioId = WikiGamesPaginas.UsuarioActualId(User);
+    if (usuarioId is null) return Challenge();
+
+    await using var unitOfWork = _formUnitOfWorkFactory.Create();
+
+    var filtro = q?.Trim();
+
+    var notificaciones = (await unitOfWork.NotificacionRepository.ReadAllAsync())
+        .Where(n => n.Notificados.Any(u => u.Id == usuarioId.Value));
+
+    // Filtro por texto
+    if (!string.IsNullOrWhiteSpace(filtro))
     {
-        var usuarioId = WikiGamesPaginas.UsuarioActualId(User);
-        if (usuarioId is null) return Challenge();
-
-        await using var unitOfWork = _formUnitOfWorkFactory.Create();
-        var filtro = q?.Trim();
-        var notificaciones = (await unitOfWork.NotificacionRepository.ReadAllAsync())
-            .Where(n => n.Notificados.Any(u => u.Id == usuarioId.Value));
-
-        if (!string.IsNullOrEmpty(filtro))
-            notificaciones = notificaciones.Where(n => n.Texto.Contains(filtro, StringComparison.CurrentCultureIgnoreCase));
-
-        var lista = notificaciones
-            .OrderByDescending(n => n.Fecha)
-            .ThenByDescending(n => n.Id)
-            .ToList();
-
-        var misVideojuegos = (await unitOfWork.VideojuegoRepository.ReadAllAsync())
-            .Where(v => v.UsuarioCreador?.Id == usuarioId.Value)
-            .OrderByDescending(v => v.Titulo.Length)
-            .ToList();
-
-        var esModerador = User.IsUsuario<ModeradorModel>();
-        var items = lista.Select(n => BuildNotificacionItem(n, misVideojuegos, esModerador)).ToList();
-
-        return View(new ListaNotificacionesViewModel
-        {
-            Q = filtro,
-            Notificaciones = items,
-        });
+        notificaciones = notificaciones.Where(n =>
+            n.Texto.Contains(filtro, StringComparison.CurrentCultureIgnoreCase));
     }
+
+    // Filtro exclusivo por fecha
+    if (fecha.HasValue)
+    {
+        var inicio = fecha.Value.Date;
+        var fin = inicio.AddDays(1);
+
+        notificaciones = notificaciones.Where(n =>
+            n.Fecha >= inicio && n.Fecha < fin);
+    }
+
+    var lista = notificaciones
+        .OrderByDescending(n => n.Fecha)
+        .ThenByDescending(n => n.Id)
+        .ToList();
+
+    var misVideojuegos = (await unitOfWork.VideojuegoRepository.ReadAllAsync())
+        .Where(v => v.UsuarioCreador?.Id == usuarioId.Value)
+        .OrderByDescending(v => v.Titulo.Length)
+        .ToList();
+
+    var esModerador = User.IsUsuario<ModeradorModel>();
+
+    var items = lista
+        .Select(n => BuildNotificacionItem(n, misVideojuegos, esModerador))
+        .ToList();
+
+    return View(new ListaNotificacionesViewModel
+    {
+        Q = filtro,
+        Fecha = fecha,
+        Notificaciones = items,
+    });
+}
 
     [HttpGet]
     public async Task<IActionResult> Detalle(int id)

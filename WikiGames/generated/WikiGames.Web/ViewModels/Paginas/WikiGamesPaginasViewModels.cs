@@ -207,6 +207,7 @@ public sealed class NotificacionItemViewModel
 public sealed class ListaNotificacionesViewModel
 {
     public string? Q { get; set; }
+    public DateTime? Fecha { get; set; }
     public List<NotificacionItemViewModel> Notificaciones { get; set; } = new();
 }
 
