@@ -31,6 +31,7 @@ public partial class NotificacionController : Controller
     }
     /*PROTECTED REGION END*/
     [HttpGet]
+<<<<<<< HEAD
     /*PROTECTED REGION ID(NotificacionController_Index_GET_attributes) START*/
     /*PROTECTED REGION END*/
     public async Task<IActionResult> Index()
@@ -162,6 +163,8 @@ public partial class NotificacionController : Controller
     }
 
     [HttpGet]
+=======
+>>>>>>> fb96ea74d47816fdc7a08141579dc17ec8e2525c
     /*PROTECTED REGION ID(NotificacionController_FindByFecha_GET_attributes) START*/
     /*PROTECTED REGION END*/
     public async Task<IActionResult> FindByFecha(DateTime p_fecha)
@@ -172,27 +175,4 @@ public partial class NotificacionController : Controller
         return Ok(result.Select(NotificacionAssembler.ToViewModel).ToList());
     /*PROTECTED REGION END*/
     }
-
-    /*PROTECTED REGION ID(NotificacionController_method_LoadFormOptionsAsync_WikiGamesWebViewModelsNotificacionViewModel) START*/
-    private async Task LoadFormOptionsAsync(WikiGames.Web.ViewModels.NotificacionViewModel model)
-    {
-        await using var unitOfWork = _formUnitOfWorkFactory.Create();
-        await LoadFormOptionsAsync(model, unitOfWork);
-    }
-    /*PROTECTED REGION END*/
-
-    /*PROTECTED REGION ID(NotificacionController_method_LoadFormOptionsAsync_WikiGamesWebViewModelsNotificacionViewModel_WikiGamesApplicationAbstractionsIUnitOfWork) START*/
-    private async Task LoadFormOptionsAsync(WikiGames.Web.ViewModels.NotificacionViewModel model, WikiGames.Application.Abstractions.IUnitOfWork unitOfWork)
-    {
-
-        var options0 = (await unitOfWork.DenunciaRepository.ReadAllAsync()).Select(item => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem { Value = Convert.ToString(item.Id, System.Globalization.CultureInfo.InvariantCulture), Text = Convert.ToString(item.Id, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty }).ToList();
-        model.DenunciaOptions = options0.Select(item => new Microsoft.AspNetCore.Mvc.Rendering.SelectListItem
-        {
-            Value = item.Value,
-            Text = item.Text
-        }).ToList();
-
-    }
-    /*PROTECTED REGION END*/
-
 }

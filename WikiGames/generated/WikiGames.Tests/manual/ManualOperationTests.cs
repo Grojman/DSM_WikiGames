@@ -1,380 +1,233 @@
-﻿using WikiGames.Application.Services;
-using WikiGames.Application.UseCases.Valoracion;
+using WikiGames.Application.Abstractions;
+using WikiGames.Application.Exceptions;
+using WikiGames.Application.Services;
 using WikiGames.Domain.Entities;
-using Xunit.Abstractions;
 using WikiGames.Domain.Enums;
 
 namespace WikiGames.Tests.Manual;
 
+/// <summary>
+/// Contrato de cada operación manual: se ejecuta contra una base de datos SQLite real y se comprueba,
+/// desde una sesión nueva, lo que queda guardado. Los casos de error adicionales están en
+/// UseCaseTransactionTests y CustomOperationTests.
+/// </summary>
 public sealed class ManualOperationTests
 {
-    private readonly ITestOutputHelper _output;
-
-    public ManualOperationTests(ITestOutputHelper output)
-    {
-        _output = output;
-    }
-
     [Fact]
     public async Task Videojuego_NewCustomized_Customized_Manual_Contract()
     {
-        /*PROTECTED REGION ID(test:customized:Videojuego:newCustomized:arrange) ENABLED START*/
-        // Create a test unit of work and assign service before enabling the generated invocation.
-        /*PROTECTED REGION END*/
+        await using var s = await WikiGamesScenario.CreateAsync();
+        Usuario autor = await s.CrearUsuarioAsync("Autor");
 
-        var operationName = "newCustomized";
-        var operationType = "New";
-        var executeManualInvocation = false;
-        VideojuegoService? service = null;
-        object? invocationResult = null;
+        Videojuego v = await s.VideojuegoUseCase.NewCustomizedAsync("Texto", "Titulo", "https://example.com/juego", "uploads/portada.png", autor.Id);
 
-        if (executeManualInvocation)
-        {
-        /*PROTECTED REGION ID(test:customized:Videojuego:newCustomized:invoke) ENABLED START*/
-        invocationResult = await ((dynamic)service!).NewCustomizedAsync("Sample Videojuego Texto", new DateTime(2026, 1, 1), "Sample Videojuego Titulo", "Sample Videojuego Enlace", "Sample Videojuego Imagen", default(int));
-        /*PROTECTED REGION END*/
-        }
-        _ = invocationResult;
-
-        /*PROTECTED REGION ID(test:customized:Videojuego:newCustomized:assert) ENABLED START*/
-        EnsureContractOutput(operationName, operationType);
-        /*PROTECTED REGION END*/
+        await using IUnitOfWork uow = s.NuevaSesion();
+        Videojuego leido = (await uow.VideojuegoRepository.ReadAsync(v.Id))!;
+        Assert.Equal("Texto", leido.Texto);
+        Assert.Equal("Titulo", leido.Titulo);
+        Assert.Equal("https://example.com/juego", leido.Enlace);
+        Assert.Equal("uploads/portada.png", leido.Imagen);
+        Assert.Equal(autor.Id, leido.UsuarioCreador.Id);
+        Assert.Equal(EstadoContenido.Pendiente, leido.Estado);
+        Assert.Equal(0f, leido.PuntuacionMedia);
+        Assert.Equal(0, leido.NumeroMeGusta);
     }
 
     [Fact]
-    public async Task Videojuego_AprobarVideojuego_Custom_Manual_Contract()
+    public async Task Videojuego_AprobarVideojuego_CustomTransaction_Manual_Contract()
     {
-        /*PROTECTED REGION ID(test:custom:Videojuego:aprobarVideojuego:arrange) ENABLED START*/
-        // Create a test unit of work and assign service before enabling the generated invocation.
-        /*PROTECTED REGION END*/
+        await using var s = await WikiGamesScenario.CreateAsync();
+        Usuario autor = await s.CrearUsuarioAsync("Autor");
+        Videojuego aprobado = await s.CrearVideojuegoAsync(autor, "Aprobado");
+        Videojuego otro = await s.CrearVideojuegoAsync(autor, "Otro");
 
-        var operationName = "aprobarVideojuego";
-        var operationType = "Custom";
-        var executeManualInvocation = false;
-        VideojuegoService? service = null;
-        object? invocationResult = null;
+        await s.VideojuegoUseCase.AprobarVideojuegoAsync(aprobado.Id);
 
-        if (executeManualInvocation)
-        {
-        /*PROTECTED REGION ID(test:custom:Videojuego:aprobarVideojuego:invoke) ENABLED START*/
-        await ((dynamic)service!).AprobarVideojuegoAsync(default(int));
-        /*PROTECTED REGION END*/
-        }
-        _ = invocationResult;
-
-        /*PROTECTED REGION ID(test:custom:Videojuego:aprobarVideojuego:assert) ENABLED START*/
-        EnsureContractOutput(operationName, operationType);
-        /*PROTECTED REGION END*/
+        await using IUnitOfWork uow = s.NuevaSesion();
+        Assert.Equal(EstadoContenido.Aprobado, (await uow.VideojuegoRepository.ReadAsync(aprobado.Id))!.Estado);
+        Assert.Equal(EstadoContenido.Pendiente, (await uow.VideojuegoRepository.ReadAsync(otro.Id))!.Estado);
+        var aviso = Assert.Single(await s.LeerNotificacionesAsync());
+        Assert.Equal(new[] { autor.Id }, aviso.Notificados);
     }
 
     [Fact]
-    public async Task Videojuego_RechazarVideojuego_Custom_Manual_Contract()
+    public async Task Videojuego_RechazarVideojuego_CustomTransaction_Manual_Contract()
     {
-        /*PROTECTED REGION ID(test:custom:Videojuego:rechazarVideojuego:arrange) ENABLED START*/
-        // Create a test unit of work and assign service before enabling the generated invocation.
-        /*PROTECTED REGION END*/
+        await using var s = await WikiGamesScenario.CreateAsync();
+        Usuario autor = await s.CrearUsuarioAsync("Autor");
+        Usuario moderador = await s.CrearUsuarioAsync("Mod", Rol.Moderador);
+        Videojuego v = await s.CrearVideojuegoAsync(autor);
 
-        var operationName = "rechazarVideojuego";
-        var operationType = "Custom";
-        var executeManualInvocation = false;
-        VideojuegoService? service = null;
-        object? invocationResult = null;
+        await s.VideojuegoUseCase.RechazarVideojuegoAsync(v.Id, "Ficha incompleta", moderador.Id);
 
-        if (executeManualInvocation)
-        {
-        /*PROTECTED REGION ID(test:custom:Videojuego:rechazarVideojuego:invoke) ENABLED START*/
-        await ((dynamic)service!).RechazarVideojuegoAsync(default(int));
-        /*PROTECTED REGION END*/
-        }
-        _ = invocationResult;
-
-        /*PROTECTED REGION ID(test:custom:Videojuego:rechazarVideojuego:assert) ENABLED START*/
-        EnsureContractOutput(operationName, operationType);
-        /*PROTECTED REGION END*/
+        await using IUnitOfWork uow = s.NuevaSesion();
+        Assert.Equal(EstadoContenido.Rechazado, (await uow.VideojuegoRepository.ReadAsync(v.Id))!.Estado);
+        Rechazo rechazo = Assert.Single(await uow.RechazoRepository.ReadAllAsync());
+        Assert.Equal("Ficha incompleta", rechazo.Motivo);
+        Assert.Equal(moderador.Id, rechazo.Gestor.Id);
+        Assert.Equal(v.Id, rechazo.Videojuego.Id);
     }
 
     [Fact]
-    public async Task Categoria_NewCustomized_Customized_Manual_Contract()
+    public async Task Categoria_CrearSubcategoria_CustomTransaction_Manual_Contract()
     {
-        /*PROTECTED REGION ID(test:customized:Categoria:newCustomized:arrange) ENABLED START*/
-        // Create a test unit of work and assign service before enabling the generated invocation.
-        /*PROTECTED REGION END*/
+        await using var s = await WikiGamesScenario.CreateAsync();
+        Categoria padre = await new CategoriaService(s.UnitOfWork).NewAsync("Acción");
 
-        var operationName = "newCustomized";
-        var operationType = "New";
-        var executeManualInvocation = false;
-        CategoriaService? service = null;
-        object? invocationResult = null;
+        Categoria hija = await s.CategoriaUseCase.CrearSubcategoriaAsync(padre.Id, "Shooter");
 
-        if (executeManualInvocation)
-        {
-        /*PROTECTED REGION ID(test:customized:Categoria:newCustomized:invoke) ENABLED START*/
-        invocationResult = await ((dynamic)service!).NewCustomizedAsync("Sample Categoria Name", default(int));
-        /*PROTECTED REGION END*/
-        }
-        _ = invocationResult;
-
-        /*PROTECTED REGION ID(test:customized:Categoria:newCustomized:assert) ENABLED START*/
-        EnsureContractOutput(operationName, operationType);
-        /*PROTECTED REGION END*/
+        await using IUnitOfWork uow = s.NuevaSesion();
+        Categoria leida = (await uow.CategoriaRepository.ReadAsync(hija.Id))!;
+        Assert.Equal("Shooter", leida.Name);
+        Assert.Equal(padre.Id, leida.Padre!.Id);
+        Assert.Equal(new[] { hija.Id }, (await uow.CategoriaRepository.ReadAsync(padre.Id))!.Hijos.Select(h => h.Id));
     }
 
     [Fact]
-    public async Task Denuncia_NewCustomized_Customized_Manual_Contract()
+    public async Task Denuncia_NewCustomized_CustomizedTransaction_Manual_Contract()
     {
-        /*PROTECTED REGION ID(test:customized:Denuncia:newCustomized:arrange) ENABLED START*/
-        // Create a test unit of work and assign service before enabling the generated invocation.
-        /*PROTECTED REGION END*/
+        await using var s = await WikiGamesScenario.CreateAsync();
+        Usuario denunciante = await s.CrearUsuarioAsync("Denunciante");
 
-        var operationName = "newCustomized";
-        var operationType = "New";
-        var executeManualInvocation = false;
-        DenunciaService? service = null;
-        object? invocationResult = null;
+        Denuncia d = await s.DenunciaUseCase.NewCustomizedAsync(denunciante.Id);
 
-        if (executeManualInvocation)
-        {
-        /*PROTECTED REGION ID(test:customized:Denuncia:newCustomized:invoke) ENABLED START*/
-        invocationResult = await ((dynamic)service!).NewCustomizedAsync(new DateTime(2026, 1, 1), default(int));
-        /*PROTECTED REGION END*/
-        }
-        _ = invocationResult;
-
-        /*PROTECTED REGION ID(test:customized:Denuncia:newCustomized:assert) ENABLED START*/
-        EnsureContractOutput(operationName, operationType);
-        /*PROTECTED REGION END*/
+        await using IUnitOfWork uow = s.NuevaSesion();
+        Denuncia leida = (await uow.DenunciaRepository.ReadAsync(d.Id))!;
+        Assert.Equal(EstadoContenido.Pendiente, leida.Estado);
+        Assert.Equal(DateTime.Today, leida.Fecha.Date);
+        Assert.Equal(denunciante.Id, leida.Denunciante.Id);
     }
 
     [Fact]
-    public async Task Denuncia_AprobarDenuncia_Custom_Manual_Contract()
+    public async Task Denuncia_AprobarDenuncia_CustomTransaction_Manual_Contract()
     {
-        /*PROTECTED REGION ID(test:custom:Denuncia:aprobarDenuncia:arrange) ENABLED START*/
-        // Create a test unit of work and assign service before enabling the generated invocation.
-        /*PROTECTED REGION END*/
+        await using var s = await WikiGamesScenario.CreateAsync();
+        Usuario denunciante = await s.CrearUsuarioAsync("Denunciante");
+        Denuncia d = await s.CrearDenunciaAsync(denunciante, EstadoContenido.Pendiente);
 
-        var operationName = "aprobarDenuncia";
-        var operationType = "Custom";
-        var executeManualInvocation = false;
-        DenunciaService? service = null;
-        object? invocationResult = null;
+        await s.DenunciaUseCase.AprobarDenunciaAsync(d.Id);
 
-        if (executeManualInvocation)
-        {
-        /*PROTECTED REGION ID(test:custom:Denuncia:aprobarDenuncia:invoke) ENABLED START*/
-        await ((dynamic)service!).AprobarDenunciaAsync(default(int));
-        /*PROTECTED REGION END*/
-        }
-        _ = invocationResult;
-
-        /*PROTECTED REGION ID(test:custom:Denuncia:aprobarDenuncia:assert) ENABLED START*/
-        EnsureContractOutput(operationName, operationType);
-        /*PROTECTED REGION END*/
+        await using IUnitOfWork uow = s.NuevaSesion();
+        Assert.Equal(EstadoContenido.Aprobado, (await uow.DenunciaRepository.ReadAsync(d.Id))!.Estado);
+        var aviso = Assert.Single(await s.LeerNotificacionesAsync());
+        Assert.Equal(new[] { denunciante.Id }, aviso.Notificados);
     }
 
     [Fact]
     public async Task Denuncia_RechazarDenuncia_Custom_Manual_Contract()
     {
-        /*PROTECTED REGION ID(test:custom:Denuncia:rechazarDenuncia:arrange) ENABLED START*/
-        // Create a test unit of work and assign service before enabling the generated invocation.
-        /*PROTECTED REGION END*/
+        await using var s = await WikiGamesScenario.CreateAsync();
+        Usuario denunciante = await s.CrearUsuarioAsync("Denunciante");
+        Denuncia rechazada = await s.CrearDenunciaAsync(denunciante, EstadoContenido.Pendiente);
+        Denuncia otra = await s.CrearDenunciaAsync(denunciante, EstadoContenido.Pendiente);
 
-        var operationName = "rechazarDenuncia";
-        var operationType = "Custom";
-        var executeManualInvocation = false;
-        DenunciaService? service = null;
-        object? invocationResult = null;
+        await new DenunciaService(s.UnitOfWork).RechazarDenunciaAsync(rechazada.Id);
 
-        if (executeManualInvocation)
-        {
-        /*PROTECTED REGION ID(test:custom:Denuncia:rechazarDenuncia:invoke) ENABLED START*/
-        await ((dynamic)service!).RechazarDenunciaAsync(default(int));
-        /*PROTECTED REGION END*/
-        }
-        _ = invocationResult;
-
-        /*PROTECTED REGION ID(test:custom:Denuncia:rechazarDenuncia:assert) ENABLED START*/
-        EnsureContractOutput(operationName, operationType);
-        /*PROTECTED REGION END*/
+        await using IUnitOfWork uow = s.NuevaSesion();
+        Assert.Equal(EstadoContenido.Rechazado, (await uow.DenunciaRepository.ReadAsync(rechazada.Id))!.Estado);
+        Assert.Equal(EstadoContenido.Pendiente, (await uow.DenunciaRepository.ReadAsync(otra.Id))!.Estado);
     }
 
     [Fact]
     public async Task Valoracion_ActualizarValoracion_CustomTransaction_Manual_Contract()
     {
-        /*PROTECTED REGION ID(test:customTransaction:Valoracion:actualizarValoracion:arrange) ENABLED START*/
-        // Create a test unit of work and assign useCase before enabling the generated invocation.
-        /*PROTECTED REGION END*/
+        await using var s = await WikiGamesScenario.CreateAsync();
+        Usuario autor = await s.CrearUsuarioAsync("Autor");
+        Videojuego v = await s.CrearVideojuegoAsync(autor);
+        Valoracion cambiada = await s.ValoracionUseCase.NewAsync("a", 2f, autor.Id, v.Id);
+        await s.ValoracionUseCase.NewAsync("b", 4f, autor.Id, v.Id);
 
-        var operationName = "actualizarValoracion";
-        var operationType = "CustomTransaction";
-        var executeManualInvocation = false;
-        ValoracionUseCase? useCase = null;
-        object? invocationResult = null;
+        await s.ValoracionUseCase.ActualizarValoracionAsync(cambiada.Id, 10f);
 
-        if (executeManualInvocation)
-        {
-        /*PROTECTED REGION ID(test:customTransaction:Valoracion:actualizarValoracion:invoke) ENABLED START*/
-        await ((dynamic)useCase!).ActualizarValoracionAsync(default(int), 1.5f);
-        /*PROTECTED REGION END*/
-        }
-        _ = invocationResult;
-
-        /*PROTECTED REGION ID(test:customTransaction:Valoracion:actualizarValoracion:assert) ENABLED START*/
-        EnsureContractOutput(operationName, operationType);
-        /*PROTECTED REGION END*/
+        await using IUnitOfWork uow = s.NuevaSesion();
+        Assert.Equal(10f, (await uow.ValoracionRepository.ReadAsync(cambiada.Id))!.Puntuacion);
+        Assert.Equal(7f, (await uow.VideojuegoRepository.ReadAsync(v.Id))!.PuntuacionMedia);
     }
 
     [Fact]
-    public async Task Valoracion_NuevaValoracion_CustomTransaction_Manual_Contract()
+    public async Task Valoracion_New_CustomizedTransaction_Manual_Contract()
     {
-        /*PROTECTED REGION ID(test:customTransaction:Valoracion:nuevaValoracion:arrange) ENABLED START*/
-        // Create a test unit of work and assign useCase before enabling the generated invocation.
-        /*PROTECTED REGION END*/
+        await using var s = await WikiGamesScenario.CreateAsync();
+        Usuario autor = await s.CrearUsuarioAsync("Autor");
+        Usuario critico = await s.CrearUsuarioAsync("Critico");
+        Videojuego v = await s.CrearVideojuegoAsync(autor);
 
-        var operationName = "nuevaValoracion";
-        var operationType = "CustomTransaction";
-        var executeManualInvocation = false;
-        ValoracionUseCase? useCase = null;
-        object? invocationResult = null;
+        Valoracion nueva = await s.ValoracionUseCase.NewAsync("Muy bueno", 8f, critico.Id, v.Id);
 
-        if (executeManualInvocation)
-        {
-        /*PROTECTED REGION ID(test:customTransaction:Valoracion:nuevaValoracion:invoke) ENABLED START*/
-        await ((dynamic)useCase!).NuevaValoracionAsync(default(int));
-        /*PROTECTED REGION END*/
-        }
-        _ = invocationResult;
-
-        /*PROTECTED REGION ID(test:customTransaction:Valoracion:nuevaValoracion:assert) ENABLED START*/
-        EnsureContractOutput(operationName, operationType);
-        /*PROTECTED REGION END*/
+        await using IUnitOfWork uow = s.NuevaSesion();
+        Valoracion leida = (await uow.ValoracionRepository.ReadAsync(nueva.Id))!;
+        Assert.Equal("Muy bueno", leida.Texto);
+        Assert.Equal(8f, leida.Puntuacion);
+        Assert.Equal(critico.Id, leida.UsuarioCreador.Id);
+        Assert.Equal(v.Id, leida.Videojuego.Id);
+        Assert.Equal(8f, (await uow.VideojuegoRepository.ReadAsync(v.Id))!.PuntuacionMedia);
     }
 
     [Fact]
     public async Task Valoracion_EliminarValoracion_CustomTransaction_Manual_Contract()
     {
-        /*PROTECTED REGION ID(test:customTransaction:Valoracion:eliminarValoracion:arrange) ENABLED START*/
-        // Create a test unit of work and assign useCase before enabling the generated invocation.
-        /*PROTECTED REGION END*/
+        await using var s = await WikiGamesScenario.CreateAsync();
+        Usuario autor = await s.CrearUsuarioAsync("Autor");
+        Videojuego v = await s.CrearVideojuegoAsync(autor);
+        Valoracion borrada = await s.ValoracionUseCase.NewAsync("a", 2f, autor.Id, v.Id);
+        Valoracion conservada = await s.ValoracionUseCase.NewAsync("b", 6f, autor.Id, v.Id);
 
-        var operationName = "eliminarValoracion";
-        var operationType = "CustomTransaction";
-        var executeManualInvocation = false;
-        ValoracionUseCase? useCase = null;
-        object? invocationResult = null;
+        await s.ValoracionUseCase.EliminarValoracionAsync(borrada.Id);
 
-        if (executeManualInvocation)
-        {
-        /*PROTECTED REGION ID(test:customTransaction:Valoracion:eliminarValoracion:invoke) ENABLED START*/
-        await ((dynamic)useCase!).EliminarValoracionAsync(default(int));
-        /*PROTECTED REGION END*/
-        }
-        _ = invocationResult;
-
-        /*PROTECTED REGION ID(test:customTransaction:Valoracion:eliminarValoracion:assert) ENABLED START*/
-        EnsureContractOutput(operationName, operationType);
-        /*PROTECTED REGION END*/
+        await using IUnitOfWork uow = s.NuevaSesion();
+        Assert.Equal(new[] { conservada.Id }, (await uow.ValoracionRepository.ReadAllAsync()).Select(x => x.Id));
+        Assert.Equal(6f, (await uow.VideojuegoRepository.ReadAsync(v.Id))!.PuntuacionMedia);
     }
 
     [Fact]
     public async Task Contenido_NewCustomized_Customized_Manual_Contract()
     {
-        /*PROTECTED REGION ID(test:customized:Contenido:newCustomized:arrange) ENABLED START*/
-        // Create a test unit of work and assign service before enabling the generated invocation.
-        /*PROTECTED REGION END*/
+        await using var s = await WikiGamesScenario.CreateAsync();
+        Usuario autor = await s.CrearUsuarioAsync("Autor");
 
-        var operationName = "newCustomized";
-        var operationType = "New";
-        var executeManualInvocation = false;
-        ContenidoService? service = null;
-        object? invocationResult = null;
+        Contenido c = await new ContenidoService(s.UnitOfWork).NewCustomizedAsync("Hola", autor.Id);
 
-        if (executeManualInvocation)
-        {
-        /*PROTECTED REGION ID(test:customized:Contenido:newCustomized:invoke) ENABLED START*/
-        invocationResult = await ((dynamic)service!).NewCustomizedAsync("Sample Contenido Texto", new DateTime(2026, 1, 1), default(int));
-        /*PROTECTED REGION END*/
-        }
-        _ = invocationResult;
-
-        /*PROTECTED REGION ID(test:customized:Contenido:newCustomized:assert) ENABLED START*/
-        EnsureContractOutput(operationName, operationType);
-        /*PROTECTED REGION END*/
+        await using IUnitOfWork uow = s.NuevaSesion();
+        Contenido leido = Assert.Single(await uow.ContenidoRepository.ReadAllAsync());
+        Assert.Equal(c.Id, leido.Id);
+        Assert.Equal("Hola", leido.Texto);
+        Assert.Equal(0, leido.NumeroMeGusta);
+        Assert.Equal(autor.Id, leido.UsuarioCreador.Id);
     }
 
     [Fact]
-    public async Task Contenido_DarMeGusta_Custom_Manual_Contract()
+    public async Task Contenido_DarMeGusta_CustomTransaction_Manual_Contract()
     {
-        /*PROTECTED REGION ID(test:custom:Contenido:darMeGusta:arrange) ENABLED START*/
-        // Create a test unit of work and assign service before enabling the generated invocation.
-        /*PROTECTED REGION END*/
+        await using var s = await WikiGamesScenario.CreateAsync();
+        Usuario autor = await s.CrearUsuarioAsync("Autor");
+        Usuario fan = await s.CrearUsuarioAsync("Fan");
+        Videojuego v = await s.CrearVideojuegoAsync(autor);
 
-        var operationName = "darMeGusta";
-        var operationType = "Custom";
-        var executeManualInvocation = false;
-        ContenidoService? service = null;
-        object? invocationResult = null;
+        await s.ContenidoUseCase.DarMeGustaAsync(v.Id, fan.Id);
 
-        if (executeManualInvocation)
-        {
-        /*PROTECTED REGION ID(test:custom:Contenido:darMeGusta:invoke) ENABLED START*/
-        await ((dynamic)service!).DarMeGustaAsync(default(int), default(int));
-        /*PROTECTED REGION END*/
-        }
-        _ = invocationResult;
-
-        /*PROTECTED REGION ID(test:custom:Contenido:darMeGusta:assert) ENABLED START*/
-        EnsureContractOutput(operationName, operationType);
-        /*PROTECTED REGION END*/
+        await using IUnitOfWork uow = s.NuevaSesion();
+        Contenido leido = (await uow.ContenidoRepository.ReadAsync(v.Id))!;
+        Assert.Equal(1, leido.NumeroMeGusta);
+        Assert.Equal(new[] { fan.Id }, leido.UsuariosMeGusta.Select(u => u.Id));
     }
 
     [Fact]
     public async Task Contenido_RetirarMeGusta_Custom_Manual_Contract()
     {
-        /*PROTECTED REGION ID(test:custom:Contenido:retirarMeGusta:arrange) ENABLED START*/
-        // Create a test unit of work and assign service before enabling the generated invocation.
-        /*PROTECTED REGION END*/
+        await using var s = await WikiGamesScenario.CreateAsync();
+        Usuario autor = await s.CrearUsuarioAsync("Autor");
+        Usuario fan = await s.CrearUsuarioAsync("Fan");
+        Usuario otro = await s.CrearUsuarioAsync("Otro");
+        Videojuego v = await s.CrearVideojuegoAsync(autor);
+        await s.ContenidoUseCase.DarMeGustaAsync(v.Id, fan.Id);
+        await s.ContenidoUseCase.DarMeGustaAsync(v.Id, otro.Id);
 
-        var operationName = "retirarMeGusta";
-        var operationType = "Custom";
-        var executeManualInvocation = false;
-        ContenidoService? service = null;
-        object? invocationResult = null;
+        await new ContenidoService(s.UnitOfWork).RetirarMeGustaAsync(v.Id, fan.Id);
 
-        if (executeManualInvocation)
-        {
-        /*PROTECTED REGION ID(test:custom:Contenido:retirarMeGusta:invoke) ENABLED START*/
-        await ((dynamic)service!).RetirarMeGustaAsync(default(int), default(int));
-        /*PROTECTED REGION END*/
-        }
-        _ = invocationResult;
-
-        /*PROTECTED REGION ID(test:custom:Contenido:retirarMeGusta:assert) ENABLED START*/
-        EnsureContractOutput(operationName, operationType);
-        /*PROTECTED REGION END*/
+        await using IUnitOfWork uow = s.NuevaSesion();
+        Contenido leido = (await uow.ContenidoRepository.ReadAsync(v.Id))!;
+        Assert.Equal(1, leido.NumeroMeGusta);
+        Assert.Equal(new[] { otro.Id }, leido.UsuariosMeGusta.Select(u => u.Id));
+        await Assert.ThrowsAsync<ModelException>(() => new ContenidoService(s.UnitOfWork).RetirarMeGustaAsync(v.Id, fan.Id));
     }
-
-    private const string SuccessColor = "\u001b[32m";
-    private const string ErrorColor = "\u001b[31m";
-    private const string ResetColor = "\u001b[0m";
-
-    private void EnsureContractOutput(string operationName, string operationType)
-    {
-        Ensure(!string.IsNullOrWhiteSpace(operationName), $"{operationName} declares the manual operation name.");
-        Ensure(!string.IsNullOrWhiteSpace(operationType), $"{operationName} declares the manual operation type.");
-        WriteTestMessage(true, $"{operationName} contract uses operation type {operationType}.");
-    }
-
-    private void Ensure(bool condition, string message)
-    {
-        WriteTestMessage(condition, message);
-        Assert.True(condition, message);
-    }
-
-    private void WriteTestMessage(bool condition, string message)
-    {
-        var color = condition ? SuccessColor : ErrorColor;
-        var status = condition ? "[OK] " : "[FAIL] ";
-        _output.WriteLine($"{color}{status}{message}{ResetColor}");
-    }
-
 }

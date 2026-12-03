@@ -88,10 +88,46 @@ public partial class TemaConversacionController
         if (id is not int videojuegoId) return null;
         var entity = await unitOfWork.VideojuegoRepository.ReadAsync(videojuegoId);
         if (entity is null) return null;
-        return entity.Estado == EstadoContenido.Aprobado
-            || User.IsUsuario<ModeradorModel>()
-            || (WikiGamesPaginas.UsuarioActualId(User) is int usuarioId && entity.UsuarioCreador?.Id == usuarioId)
+        return VideojuegoService.PuedeVer(entity, WikiGamesPaginas.UsuarioActualId(User), User.IsUsuario<ModeradorModel>())
             ? entity : null;
+    }
+
+    private const int MaxTextoComentario = 2000;
+
+    /// <summary>Publica un comentario nuevo del usuario actual en el tema (ComentarioService.New).</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Comentar(int id, string? texto)
+    {
+        var usuarioId = WikiGamesPaginas.UsuarioActualId(User);
+        if (usuarioId is null) return Challenge();
+
+        texto = texto?.Trim();
+        if (string.IsNullOrEmpty(texto) || texto.Length > MaxTextoComentario)
+        {
+            TempData["Toast"] = $"Escribe un comentario de hasta {MaxTextoComentario} caracteres";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        await using var unitOfWork = _useCaseUnitOfWorkFactory.Create();
+        var tema = await unitOfWork.TemaConversacionRepository.ReadAsync(id);
+        if (tema is null || await VideojuegoVisibleAsync(unitOfWork, tema.Videojuego?.Id) is null) return NotFound();
+
+        try
+        {
+            await unitOfWork.BeginTransactionAsync("MVC.TemaConversacion.Comentar");
+            var comentario = await new ComentarioService(unitOfWork).NewAsync(texto, DateTime.Now, 0, id, usuarioId.Value);
+            await unitOfWork.CommitAsync();
+            TempData["Toast"] = "Comentario publicado";
+            return Redirect(Url.Action(nameof(Details), new { id }) + $"#comentario-{comentario.Id}");
+        }
+        catch (ModelException error)
+        {
+            await unitOfWork.RollbackAsync();
+            _logger.LogError(error, "Could not create Comentario in TemaConversacion {Id}.", id);
+            TempData["Toast"] = "No se ha podido publicar el comentario";
+            return RedirectToAction(nameof(Details), new { id });
+        }
     }
 
     /// <summary>Crea una respuesta del usuario actual a un comentario del tema.</summary>
@@ -103,9 +139,9 @@ public partial class TemaConversacionController
         if (usuarioId is null) return Challenge();
 
         texto = texto?.Trim();
-        if (string.IsNullOrEmpty(texto))
+        if (string.IsNullOrEmpty(texto) || texto.Length > MaxTextoComentario)
         {
-            TempData["Toast"] = "La respuesta no puede estar vacía";
+            TempData["Toast"] = $"Escribe una respuesta de hasta {MaxTextoComentario} caracteres";
             return RedirectToAction(nameof(Details), new { id });
         }
 
@@ -148,6 +184,35 @@ public partial class TemaConversacionController
 
         TempData["Toast"] = "Respuesta publicada";
         return Redirect(Url.Action(nameof(Details), new { id }) + $"#comentario-{respuesta.Id}");
+    }
+
+    /// <summary>Edita un comentario propio (ComentarioService.EditarTexto).</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditarComentario(int id, int comentarioId, string? texto)
+    {
+        var usuarioId = WikiGamesPaginas.UsuarioActualId(User);
+        if (usuarioId is null) return Challenge();
+
+        await using var unitOfWork = _useCaseUnitOfWorkFactory.Create();
+        var comentario = await unitOfWork.ComentarioRepository.ReadAsync(comentarioId);
+        if (comentario is null || comentario.Tema?.Id != id) return NotFound();
+        if (comentario.UsuarioCreador?.Id != usuarioId.Value) return Forbid();
+
+        try
+        {
+            await unitOfWork.BeginTransactionAsync("MVC.TemaConversacion.EditarComentario");
+            await new ComentarioService(unitOfWork).EditarTextoAsync(comentarioId, usuarioId.Value, texto ?? string.Empty);
+            await unitOfWork.CommitAsync();
+            TempData["Toast"] = "Comentario actualizado";
+        }
+        catch (ModelException error)
+        {
+            await unitOfWork.RollbackAsync();
+            _logger.LogWarning(error, "Could not update Comentario {Id}.", comentarioId);
+            TempData["Toast"] = "No se ha podido actualizar el comentario";
+        }
+        return Redirect(Url.Action(nameof(Details), new { id }) + $"#comentario-{comentarioId}");
     }
 
     /// <summary>Alterna el Me gusta del usuario actual sobre un comentario del tema.</summary>

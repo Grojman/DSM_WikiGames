@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="17.999998mm"
+   height="18mm"
+   viewBox="0 0 17.999998 18"
+   version="1.1"
+   id="svg1"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:document-units="mm"
+     showgrid="true">
+    <inkscape:grid
+       id="grid1"
+       units="mm"
+       originx="-87.999997"
+       originy="-83"
+       spacingx="0.99999998"
+       spacingy="1"
+       empcolor="#0099e5"
+       empopacity="0.30196078"
+       color="#0099e5"
+       opacity="0.14901961"
+       empspacing="5"
+       dotted="false"
+       gridanglex="30"
+       gridanglez="30"
+       visible="true" />
+  </sodipodi:namedview>
+  <defs
+     id="defs1" />
+  <g
+     inkscape:label="Capa 1"
+     inkscape:groupmode="layer"
+     id="layer1"
+     transform="translate(-87.999994,-82.999998)">
+    <ellipse
+       style="fill:#2333ce;fill-opacity:1;stroke:#1e37b0;stroke-width:1;stroke-linecap:square;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1;paint-order:markers fill stroke"
+       id="path1-1"
+       cx="97"
+       cy="98"
+       rx="2.5"
+       ry="2.4999998" />
+    <ellipse
+       style="fill:#23ce31;fill-opacity:1;stroke:#1eb020;stroke-width:1;stroke-linecap:square;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1;paint-order:markers fill stroke"
+       id="path1-6"
+       cx="103"
+       cy="92"
+       rx="2.5"
+       ry="2.4999998" />
+    <ellipse
+       style="fill:#cbce23;fill-opacity:1;stroke:#b0ad1e;stroke-width:1;stroke-linecap:square;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1;paint-order:markers fill stroke"
+       id="path1-1-5"
+       cx="91"
+       cy="92"
+       rx="2.5"
+       ry="2.4999998" />
+    <ellipse
+       style="fill:#ce2323;fill-opacity:1;stroke:#b01e1e;stroke-width:1;stroke-linecap:square;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1;paint-order:markers fill stroke"
+       id="path1-1-50"
+       cx="97"
+       cy="86"
+       rx="2.5"
+       ry="2.4999998" />
+  </g>
+</svg>
