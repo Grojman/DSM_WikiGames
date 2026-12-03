@@ -8,6 +8,8 @@ public sealed class TemaConversacionViewModel : IValidatableObject
     [Required(ErrorMessage = "Debes indicar {0}.")]
     public string Titulo { get; set; } = string.Empty;
 
+    public List<ComentarioViewModel> Comentarios { get; set; } = new();
+
     [Key]
     public int Id { get; set; }
 
@@ -48,6 +50,9 @@ public sealed class TemaConversacionViewModel : IValidatableObject
     // Página Conversaciones: número de comentarios (respuestas) del tema. Solo lectura.
     [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
     public int NumeroRespuestas { get; set; }
+    // Página del tema: hay usuario autenticado (puede responder y dar Me gusta). Solo lectura.
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+    public bool EstaAutenticado { get; set; }
     private IEnumerable<ValidationResult> ValidateAdditional(ValidationContext validationContext)
     {
         yield break;
