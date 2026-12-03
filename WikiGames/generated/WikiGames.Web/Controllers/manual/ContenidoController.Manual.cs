@@ -10,6 +10,7 @@ using WikiGames.Domain.Enums;
 using WikiGames.Application.Exceptions;
 using WikiGames.Web.Models.Usuarios;
 using WikiGames.Web.Utils.Paginas;
+using WikiGames.Web.Utils.Security;
 using WikiGames.Web.ViewModels.Paginas;
 /*PROTECTED REGION END*/
 
@@ -23,99 +24,6 @@ namespace WikiGames.Web.Controllers;
 /*PROTECTED REGION END*/
 public partial class ContenidoController
 {
-    [HttpGet]
-    /*PROTECTED REGION ID(ContenidoController_Create_GET_attributes) START*/
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> Create()
-    {
-    /*PROTECTED REGION ID(ContenidoController_Create_GET_body) ENABLED START*/
-
-        var model = new WikiGames.Web.ViewModels.ContenidoViewModel();
-
-        await LoadFormOptionsAsync(model);
-        return View(model);
-    /*PROTECTED REGION END*/
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    /*PROTECTED REGION ID(ContenidoController_Create_POST_attributes) START*/
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> Create(WikiGames.Web.ViewModels.ContenidoViewModel model)
-    {
-    /*PROTECTED REGION ID(ContenidoController_Create_POST_body) ENABLED START*/
-
-        ModelState.Remove(nameof(model.FechaCreacion)); // Campo fuera del contrato Create de Application.
-        ModelState.Remove(nameof(model.NumeroMeGusta)); // Campo fuera del contrato Create de Application.
-        await using var unitOfWork = _formUnitOfWorkFactory.Create();
-        var service = new global::WikiGames.Application.Services.ContenidoService(unitOfWork);
-
-
-
-        await LoadFormOptionsAsync(model, unitOfWork);
-        if (model.UsuarioCreadorId is int selectedUsuarioCreador &&
-            !model.UsuarioCreadorOptions.Any(option => option.Value == Convert.ToString(selectedUsuarioCreador, System.Globalization.CultureInfo.InvariantCulture)))
-            ModelState.AddModelError("UsuarioCreadorId", "Selecciona un registro existente de Usuario.");
-        if (model.UsuarioCreadorId is null) ModelState.AddModelError("UsuarioCreadorId", "Debes seleccionar una opción.");
-
-
-        if (!ModelState.IsValid) return View(model);
-
-        await unitOfWork.BeginTransactionAsync("MVC.Contenido.Create");
-        try
-        {
-
-            var entity = await service.NewCustomizedAsync(model.Texto, model.UsuarioCreadorId.GetValueOrDefault());
-            entity.UsuarioCreador = model.UsuarioCreadorId is int referenceUsuarioCreador
-                ? await unitOfWork.UsuarioRepository.ReadAsync(referenceUsuarioCreador) ?? throw new InvalidOperationException("El registro seleccionado de Usuario ya no existe.") : null!;
-
-            await service.ModifierContenidoDefaultAsync(entity);
-
-            await unitOfWork.CommitAsync();
-        }
-        catch (Exception error)
-        {
-            await unitOfWork.RollbackAsync();
-            if (error is OperationCanceledException) throw;
-            _logger.LogError(error, "Could not save the record and its lines.");
-            ModelState.AddModelError(string.Empty, "No se han podido guardar el registro y sus líneas.");
-            return View(model);
-        }
-
-        return RedirectToAction(nameof(Index));
-    /*PROTECTED REGION END*/
-    }
-
-    [HttpGet]
-    /*PROTECTED REGION ID(ContenidoController_Delete_GET_attributes) START*/
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> Delete(int id)
-    {
-    /*PROTECTED REGION ID(ContenidoController_Delete_GET_body) ENABLED START*/
-
-        var entity = await _contenidoService.ReadOIDAsync(id);
-        if (entity is null) return NotFound();
-        return View(ContenidoAssembler.ToViewModel(entity));
-    /*PROTECTED REGION END*/
-    }
-
-    [HttpPost]
-    [ActionName("Delete")]
-    [ValidateAntiForgeryToken]
-    /*PROTECTED REGION ID(ContenidoController_DeleteConfirmed_POST_attributes) START*/
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> DeleteConfirmed(int id)
-    {
-    /*PROTECTED REGION ID(ContenidoController_DeleteConfirmed_POST_body) ENABLED START*/
-
-        if (!ModelState.IsValid) return View("Delete", new WikiGames.Web.ViewModels.ContenidoViewModel());
-        await using var unitOfWork = _useCaseUnitOfWorkFactory.Create();
-        var useCase = new global::WikiGames.Application.UseCases.Contenido.ContenidoUseCase(unitOfWork);
-        await useCase.DestroyAsync(id);
-        return RedirectToAction(nameof(Index));
-    /*PROTECTED REGION END*/
-    }
-
     [HttpPost]
     [ValidateAntiForgeryToken]
     /*PROTECTED REGION ID(ContenidoController_DarMeGusta_POST_attributes) START*/
@@ -270,6 +178,30 @@ public partial class ContenidoController
             Tipo = filtro,
             Elementos = elementos,
         });
+    }
+
+    /// <summary>Elimina una valoración, un comentario o un tema (ContenidoUseCase.EliminarPublicacion). Solo administradores.</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = UserRoles.Administrador)]
+    public async Task<IActionResult> Eliminar(int id, string? returnUrl)
+    {
+        var usuarioId = WikiGamesPaginas.UsuarioActualId(User);
+        if (usuarioId is null) return Challenge();
+
+        await using var unitOfWork = _useCaseUnitOfWorkFactory.Create();
+        try
+        {
+            var useCase = new WikiGames.Application.UseCases.Contenido.ContenidoUseCase(unitOfWork);
+            await useCase.EliminarPublicacionAsync(id, usuarioId.Value);
+            TempData["Toast"] = "Contenido eliminado";
+        }
+        catch (ModelException error)
+        {
+            _logger.LogError(error, "Could not delete Contenido {Id}.", id);
+            TempData["Toast"] = "No se ha podido eliminar el contenido";
+        }
+        return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction("Index", "Home");
     }
 
     /// <summary>Retira el Me gusta del usuario actual sobre el contenido indicado.</summary>

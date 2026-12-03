@@ -89,8 +89,8 @@
 
                 <form class="inline-form" method="post" asp-controller="Videojuego" asp-action="AlternarFavorito" asp-route-id="@v.Id">
                     <button type="submit" class="btn @(Model.EsFavorito ? "btn-active" : "")" title="@(Model.EsFavorito ? "Quitar de favoritos" : "Añadir a favoritos")">
-                        <span data-icon="@(Model.EsFavorito ? "check" : "plus")"></span>
-                        <span>@(Model.EsFavorito ? "En favoritos" : "Favorito")</span>
+                        <span data-icon="favorite"></span>
+                        <span>@(Model.EsFavorito ? "En favoritos" : "Añadir a favoritos")</span>
                     </button>
                 </form>
 
@@ -123,13 +123,6 @@
                     <a class="btn" asp-controller="Videojuego" asp-action="Editar" asp-route-id="@v.Id">
                         <span data-icon="settings"></span>Editar videojuego
                     </a>
-                    <form class="inline-form" method="post" asp-controller="Videojuego" asp-action="EliminarFicha" asp-route-id="@v.Id"
-                          data-confirm-title="Eliminar videojuego" data-confirm-ok="Eliminar"
-                          data-confirm="¿Eliminar tu videojuego «@v.Titulo»? Esta acción no se puede deshacer.">
-                        <button type="submit" class="btn btn-ghost btn-danger">
-                            <span data-icon="trash"></span>Eliminar videojuego
-                        </button>
-                    </form>
                 </div>
             </div>
         }
@@ -164,13 +157,16 @@
                             <span data-icon="x"></span>Rechazar con motivo
                         </button>
                     }
-                    <form class="inline-form" method="post" asp-controller="Videojuego" asp-action="EliminarFicha" asp-route-id="@v.Id"
-                          data-confirm-title="Eliminar por infracción" data-confirm-ok="Eliminar"
-                          data-confirm="¿Eliminar «@v.Titulo» por infracción? Esta acción no se puede deshacer.">
-                        <button type="submit" class="btn btn-ghost btn-danger">
-                            <span data-icon="trash"></span>Eliminar por infracción
-                        </button>
-                    </form>
+                    @if (Model.EsAdministrador)
+                    {
+                        <form class="inline-form" method="post" asp-controller="Videojuego" asp-action="EliminarFicha" asp-route-id="@v.Id"
+                              data-confirm-title="Eliminar por infracción" data-confirm-ok="Eliminar"
+                              data-confirm="¿Eliminar «@v.Titulo» por infracción? Esta acción no se puede deshacer.">
+                            <button type="submit" class="btn btn-ghost btn-danger">
+                                <span data-icon="trash"></span>Eliminar por infracción
+                            </button>
+                        </form>
+                    }
                 </div>
             </div>
         }

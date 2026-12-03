@@ -9,10 +9,6 @@
 <main class="container narrow">
     <h1 class="page-title">Conversaciones</h1>
 
-    <div class="form-actions" style="justify-content: center; margin-bottom: 24px;">
-        <a asp-action="Create" class="btn btn-primary"><span data-icon="plus"></span>Crear conversación</a>
-    </div>
-
     <section class="thread-list" aria-label="Temas de conversación">
         @if (!Model.Any())
         {

@@ -11,6 +11,10 @@
 
     <h2 class="page-title">Conversaciones</h2>
 
+    <div class="form-actions" style="justify-content: center; margin-bottom: 24px;">
+        <a class="btn btn-primary" asp-controller="TemaConversacion" asp-action="Create" asp-route-videojuegoId="@Model.Videojuego.Id"><span data-icon="plus"></span>Crear conversación</a>
+    </div>
+
     <section id="list" class="thread-list" aria-label="Temas de conversación">
         @if (Model.Temas.Count == 0)
         {

@@ -113,6 +113,7 @@ public sealed class FichaVideojuegoViewModel
     public bool YaDenunciado { get; set; }
     public bool EsDueno { get; set; }
     public bool EsModerador { get; set; }
+    public bool EsAdministrador { get; set; }
     public int? RechazoId { get; set; }
     public string? RechazoMotivo { get; set; }
     public DateTime? RechazoFecha { get; set; }
