@@ -21,7 +21,7 @@ public sealed class HomeController : Controller
     /// Página principal WikiGames (index.html): videojuegos aprobados con búsqueda por título,
     /// orden (popular / valorado / recientes) y filtro por categoría (incluye subcategorías). Pública.
     /// </summary>
-    public async Task<IActionResult> Index(string? q, string? orden, int? categoria)
+    public async Task<IActionResult> Index(string? q, DateTime? fecha, string? orden, int? categoria)
     {
         await using var unitOfWork = _unitOfWorkFactory.Create();
         var categorias = await unitOfWork.CategoriaRepository.ReadAllAsync();
@@ -29,21 +29,23 @@ public sealed class HomeController : Controller
         if (categorias.All(c => c.Id != categoria)) categoria = null;
 
         orden = orden is InicioViewModel.OrdenValorado or InicioViewModel.OrdenRecientes ? orden : InicioViewModel.OrdenPopular;
-        var videojuegos = await new VideojuegoService(unitOfWork).BuscarAsync(filtro, categoria, orden switch
-        {
-            InicioViewModel.OrdenValorado => OrdenVideojuegos.Valorado,
-            InicioViewModel.OrdenRecientes => OrdenVideojuegos.Recientes,
-            _ => OrdenVideojuegos.Popular,
-        });
+        var videojuegos = await new VideojuegoService(unitOfWork)
+    .BuscarAsync(filtro, fecha, categoria, orden switch
+    {
+        InicioViewModel.OrdenValorado => OrdenVideojuegos.Valorado,
+        InicioViewModel.OrdenRecientes => OrdenVideojuegos.Recientes,
+        _ => OrdenVideojuegos.Popular,
+    });
 
         return View("Inicio", new InicioViewModel
-        {
-            Q = filtro,
-            Orden = orden,
-            Categoria = categoria,
-            Categorias = WikiGamesPaginas.ArbolCategorias(categorias),
-            Videojuegos = videojuegos.Select(VideojuegoAssembler.ToViewModel).ToList(),
-        });
+{
+    Q = filtro,
+    Fecha = fecha,
+    Orden = orden,
+    Categoria = categoria,
+    Categorias = WikiGamesPaginas.ArbolCategorias(categorias),
+    Videojuegos = videojuegos.Select(VideojuegoAssembler.ToViewModel).ToList(),
+});
     }
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]

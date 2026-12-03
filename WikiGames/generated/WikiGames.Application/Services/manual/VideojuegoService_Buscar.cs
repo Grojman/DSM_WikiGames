@@ -20,31 +20,53 @@ public sealed partial class VideojuegoService
     /// a la categoría o a alguna de sus subcategorías. Los filtros vacíos no se aplican, y tampoco una
     /// categoría que no existe.
     /// </summary>
-    public async Task<IReadOnlyList<Videojuego>> BuscarAsync(string? p_texto, int? p_categoria_oid, OrdenVideojuegos p_orden)
+    
+public async Task<IReadOnlyList<Videojuego>> BuscarAsync(
+    string? p_texto,
+    DateTime? fecha,
+    int? p_categoria_oid,
+    OrdenVideojuegos p_orden)
+{
+    IEnumerable<Videojuego> videojuegos = (await _repository.ReadAllAsync())
+        .Where(v => v.Estado == EstadoContenido.Aprobado);
+
+    // Filtro por título
+    string? texto = p_texto?.Trim();
+    if (!string.IsNullOrEmpty(texto))
     {
-        IEnumerable<Videojuego> videojuegos = (await _repository.ReadAllAsync())
-            .Where(v => v.Estado == EstadoContenido.Aprobado);
-
-        string? texto = p_texto?.Trim();
-        if (!string.IsNullOrEmpty(texto))
-        {
-            videojuegos = videojuegos.Where(v => v.Titulo.Contains(texto, StringComparison.CurrentCultureIgnoreCase));
-        }
-
-        if (p_categoria_oid is int categoriaId
-            && await _unitOfWork.CategoriaRepository.ReadAsync(categoriaId) is Categoria categoria)
-        {
-            HashSet<int> ids = ConDescendientes(categoria);
-            videojuegos = videojuegos.Where(v => v.Categorias.Any(c => ids.Contains(c.Id)));
-        }
-
-        return (p_orden switch
-        {
-            OrdenVideojuegos.Valorado => videojuegos.OrderByDescending(v => v.PuntuacionMedia),
-            OrdenVideojuegos.Recientes => videojuegos.OrderByDescending(v => v.FechaCreacion),
-            _ => videojuegos.OrderByDescending(v => v.NumeroMeGusta),
-        }).ToList();
+        videojuegos = videojuegos.Where(v =>
+            v.Titulo.Contains(texto, StringComparison.CurrentCultureIgnoreCase));
     }
+
+    // Filtro por fecha de creación
+    if (fecha.HasValue)
+    {
+        DateTime inicio = fecha.Value.Date;
+        DateTime fin = inicio.AddDays(1);
+
+        videojuegos = videojuegos.Where(v =>
+            v.FechaCreacion >= inicio &&
+            v.FechaCreacion < fin);
+    }
+
+    // Filtro por categoría (incluye subcategorías)
+    if (p_categoria_oid is int categoriaId
+        && await _unitOfWork.CategoriaRepository.ReadAsync(categoriaId) is Categoria categoria)
+    {
+        HashSet<int> ids = ConDescendientes(categoria);
+        videojuegos = videojuegos.Where(v =>
+            v.Categorias.Any(c => ids.Contains(c.Id)));
+    }
+
+    // Ordenación
+    return (p_orden switch
+    {
+        OrdenVideojuegos.Valorado => videojuegos.OrderByDescending(v => v.PuntuacionMedia),
+        OrdenVideojuegos.Recientes => videojuegos.OrderByDescending(v => v.FechaCreacion),
+        _ => videojuegos.OrderByDescending(v => v.NumeroMeGusta),
+    }).ToList();
+}
+
 
     private static HashSet<int> ConDescendientes(Categoria raiz)
     {

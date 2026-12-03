@@ -28,6 +28,7 @@ public sealed class InicioViewModel
     public const string OrdenRecientes = "recientes";
 
     public string? Q { get; set; }
+    public DateTime? Fecha { get; set; }
     public string Orden { get; set; } = OrdenPopular;
     public int? Categoria { get; set; }
 

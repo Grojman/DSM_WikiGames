@@ -14,6 +14,15 @@
             <span data-icon="search"></span>
             <input id="q" name="q" value="@Model.Q" class="field" type="search" placeholder="Buscar videojuegos…" aria-label="Buscar videojuegos" autocomplete="off">
         </div>
+        <div class="search">
+    <span data-icon="calendar"></span>
+    <input id="fecha"
+           name="fecha"
+           value="@Model.Fecha?.ToString("yyyy-MM-dd")"
+           class="field"
+           type="date"
+           aria-label="Buscar videojuegos por fecha">
+</div>
         <div class="filters">
             <label>Ordenar por
                 <select id="orden" name="orden" class="field" data-autosubmit>
