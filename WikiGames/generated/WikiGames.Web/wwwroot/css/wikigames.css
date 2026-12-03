@@ -72,6 +72,8 @@ img { max-width: 100%; display: block; }
 }
 .brand { display: flex; align-items: center; gap: 10px; }
 .logo { width: 34px; height: 34px; }
+/* Contorno claro: las letras negras del logo no se leen sobre el fondo oscuro de la cabecera. */
+.brand-logo { height: 48px; width: auto; flex: none; filter: drop-shadow(1px 0 0 var(--secondary-color)) drop-shadow(-1px 0 0 var(--secondary-color)) drop-shadow(0 1px 0 var(--secondary-color)) drop-shadow(0 -1px 0 var(--secondary-color)); }
 .nav-actions { display: flex; align-items: center; gap: 8px; }
 
 /* ---------- Botones ---------- */
