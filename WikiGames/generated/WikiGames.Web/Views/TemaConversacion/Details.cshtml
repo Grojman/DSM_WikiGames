@@ -1,11 +1,14 @@
 @* HARIA-WEB GENERATED sha256:17aa53bb6ba6d440bf496e056cc10432da138fcbc3e01de6d746271566ba749d *@
 @model WikiGames.Web.ViewModels.TemaConversacionViewModel
 @using WikiGames.Web.Utils.Paginas
+@using WikiGames.Web.Models.Usuarios
 @{
     Layout = "_WikiGamesLayout";
     ViewData["Title"] = Model.Titulo;
     ViewData["Page"] = "conversaciones";
-    var esAutor = WikiGamesPaginas.UsuarioActualId(User) is int uid && uid == Model.UsuarioCreadorId;
+    var usuarioId = WikiGamesPaginas.UsuarioActualId(User);
+    var esAutor = usuarioId is not null && usuarioId == Model.UsuarioCreadorId;
+    var esAdministrador = User.IsUsuario<AdministradorModel>();
 }
 
 <main class="container narrow">
@@ -33,9 +36,13 @@
             @if (esAutor)
             {
                 <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm">Editar</a>
-                <form class="inline-form" method="post" asp-action="Delete" asp-route-id="@Model.Id"
+            }
+            @if (esAdministrador)
+            {
+                <form class="inline-form" method="post" asp-controller="Contenido" asp-action="Eliminar" asp-route-id="@Model.Id"
+                      asp-route-returnUrl="@Url.Action("Conversaciones", "Videojuego", new { id = Model.VideojuegoId })"
                       data-confirm-title="Eliminar conversación" data-confirm-ok="Eliminar"
-                      data-confirm="¿Eliminar la conversación «@Model.Titulo»? Esta acción no se puede deshacer.">
+                      data-confirm="¿Eliminar la conversación «@Model.Titulo» y todos sus comentarios? Esta acción no se puede deshacer.">
                     <button type="submit" class="btn btn-sm btn-ghost btn-danger"><span data-icon="trash"></span>Eliminar</button>
                 </form>
             }
@@ -43,6 +50,24 @@
     </article>
 
     <h2 class="page-title" style="margin-top: 32px;">Comentarios (@Model.Comentarios.Count)</h2>
+
+    @if (Model.EstaAutenticado)
+    {
+        <form class="card review-form" method="post" asp-action="Comentar" asp-route-id="@Model.Id" data-comment-form>
+            <label for="nuevo-comentario" class="sr-only">Tu comentario</label>
+            <textarea id="nuevo-comentario" name="texto" class="field" placeholder="Participa en la conversación…" required maxlength="2000"></textarea>
+            <div class="review-form-footer">
+                <span class="muted">Comentario nuevo en este tema</span>
+                <button class="btn btn-primary" type="submit">Publicar comentario</button>
+            </div>
+        </form>
+    }
+    else
+    {
+        <div class="card login-hint">
+            <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@(Context.Request.Path)">Inicia sesión</a> para comentar o responder en este tema.
+        </div>
+    }
 
     @if (Model.Comentarios.Any())
     {
@@ -73,16 +98,37 @@
 
                             <details class="comment-reply-box">
                                 <summary class="btn btn-sm">Responder</summary>
-                                <form method="post" asp-action="ResponderComentario" asp-route-id="@Model.Id" asp-route-comentarioId="@comentario.Id" class="comment-reply-form">
+                                <form method="post" asp-action="ResponderComentario" asp-route-id="@Model.Id" asp-route-comentarioId="@comentario.Id" class="comment-reply-form" data-comment-form>
                                     <textarea name="texto" class="field" rows="3" required maxlength="2000"
-                                              placeholder="Escribe tu respuesta..." aria-label="Respuesta al comentario"></textarea>
-                                    <button type="submit" class="btn btn-sm">Enviar respuesta</button>
+                                              placeholder="Responde a @(comentario.UsuarioCreadorLabel ?? "este comentario")…" aria-label="Respuesta al comentario"></textarea>
+                                    <button type="submit" class="btn btn-sm btn-primary">Publicar respuesta</button>
                                 </form>
                             </details>
+
+                            @if (usuarioId == comentario.UsuarioCreadorId)
+                            {
+                                <details class="comment-reply-box">
+                                    <summary class="btn btn-sm">Editar</summary>
+                                    <form method="post" asp-action="EditarComentario" asp-route-id="@Model.Id" asp-route-comentarioId="@comentario.Id" class="comment-reply-form">
+                                        <textarea name="texto" class="field" rows="3" required maxlength="2000" aria-label="Texto del comentario">@comentario.Texto</textarea>
+                                        <button type="submit" class="btn btn-sm">Guardar cambios</button>
+                                    </form>
+                                </details>
+                            }
+                            @if (esAdministrador)
+                            {
+                                <form class="inline-form" method="post" asp-controller="Contenido" asp-action="Eliminar" asp-route-id="@comentario.Id"
+                                      asp-route-returnUrl="@Url.Action("Details", "TemaConversacion", new { id = Model.Id })"
+                                      data-confirm-title="Eliminar comentario" data-confirm-ok="Eliminar"
+                                      data-confirm="¿Eliminar este comentario? Esta acción no se puede deshacer.">
+                                    <button type="submit" class="btn btn-sm btn-ghost btn-danger"><span data-icon="trash"></span>Eliminar</button>
+                                </form>
+                            }
                         }
                         else
                         {
                             <span class="comment-likes"><span data-icon="heart"></span> @comentario.NumeroMeGusta Me gusta</span>
+                            <a class="btn btn-sm" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@(Context.Request.Path)">Responder</a>
                         }
                     </div>
                 </div>
@@ -91,6 +137,19 @@
     }
     else
     {
-        <div class="empty">Todavía no hay comentarios en este tema.</div>
+        <div class="empty">Todavía no hay comentarios. ¡Sé el primero en participar!</div>
     }
 </main>
+
+@section Scripts {
+    <script>
+        // Como en las valoraciones: no se puede publicar hasta que haya texto.
+        document.querySelectorAll("form[data-comment-form]").forEach((form) => {
+            const texto = form.querySelector("textarea");
+            const boton = form.querySelector("button[type=submit]");
+            const validar = () => (boton.disabled = !texto.value.trim());
+            texto.addEventListener("input", validar);
+            validar();
+        });
+    </script>
+}

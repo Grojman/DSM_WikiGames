@@ -25,104 +25,6 @@ namespace WikiGames.Web.Controllers;
 /*PROTECTED REGION END*/
 public partial class VideojuegoController
 {
-    [HttpGet]
-    /*PROTECTED REGION ID(VideojuegoController_Create_GET_attributes) START*/
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> Create()
-    {
-    /*PROTECTED REGION ID(VideojuegoController_Create_GET_body) ENABLED START*/
-
-        var model = new WikiGames.Web.ViewModels.VideojuegoViewModel();
-
-        await LoadFormOptionsAsync(model);
-        return View(model);
-    /*PROTECTED REGION END*/
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    /*PROTECTED REGION ID(VideojuegoController_Create_POST_attributes) START*/
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> Create(WikiGames.Web.ViewModels.VideojuegoViewModel model)
-    {
-    /*PROTECTED REGION ID(VideojuegoController_Create_POST_body) ENABLED START*/
-
-        ModelState.Remove(nameof(model.Estado)); // Campo fuera del contrato Create de Application.
-        ModelState.Remove(nameof(model.PuntuacionMedia)); // Campo fuera del contrato Create de Application.
-        ModelState.Remove(nameof(model.FechaCreacion)); // Campo fuera del contrato Create de Application.
-        ModelState.Remove(nameof(model.NumeroMeGusta)); // Campo fuera del contrato Create de Application.
-        await using var unitOfWork = _formUnitOfWorkFactory.Create();
-        var service = new global::WikiGames.Application.UseCases.Videojuego.VideojuegoUseCase(unitOfWork);
-
-        model.Valoraciones ??= new();
-        if (model.Valoraciones.Count > 500) return BadRequest("Número de líneas no válido (máximo 500).");
-        await LoadFormOptionsAsync(model, unitOfWork);
-        if (model.RechazoId is int selectedRechazo &&
-            !model.RechazoOptions.Any(option => option.Value == Convert.ToString(selectedRechazo, System.Globalization.CultureInfo.InvariantCulture)))
-            ModelState.AddModelError("RechazoId", "Selecciona un registro existente de Rechazo.");
-
-        if (model.UsuarioCreadorId is int selectedUsuarioCreador &&
-            !model.UsuarioCreadorOptions.Any(option => option.Value == Convert.ToString(selectedUsuarioCreador, System.Globalization.CultureInfo.InvariantCulture)))
-            ModelState.AddModelError("UsuarioCreadorId", "Selecciona un registro existente de Usuario.");
-        if (model.UsuarioCreadorId is null) ModelState.AddModelError("UsuarioCreadorId", "Debes seleccionar una opción.");
-        if (model.Valoraciones is null) { model.Valoraciones = new(); ModelState.AddModelError(nameof(model.Valoraciones), "Debes indicar las líneas."); }
-        if (model.Valoraciones.Count < 0 || model.Valoraciones.Count > 500)
-            ModelState.AddModelError(nameof(model.Valoraciones), "Número de líneas no válido (máximo 500).");
-
-        for (var index = 0; index < model.Valoraciones.Count; index++)
-        {
-            var row = model.Valoraciones[index];
-            if (!EqualityComparer<int>.Default.Equals(row.Id, default!))
-                ModelState.AddModelError($"Valoraciones[{index}].Id", "La línea no pertenece a este registro o está repetida.");
-        if (row.UsuarioCreadorId is int selectedRowValoracionesUsuarioCreador &&
-            !row.UsuarioCreadorOptions.Any(option => option.Value == Convert.ToString(selectedRowValoracionesUsuarioCreador, System.Globalization.CultureInfo.InvariantCulture)))
-            ModelState.AddModelError($"Valoraciones[{index}].UsuarioCreadorId", "Selecciona un registro existente de Usuario.");
-        if (row.UsuarioCreadorId is null) ModelState.AddModelError($"Valoraciones[{index}].UsuarioCreadorId", "Debes seleccionar una opción.");
-        }
-
-        if (!ModelState.IsValid) return View(model);
-
-        await unitOfWork.BeginTransactionAsync("MVC.Videojuego.Create");
-        try
-        {
-            var submittedValoraciones = new List<WikiGames.Domain.Entities.Valoracion>();
-            foreach (var row in model.Valoraciones)
-            {
-                var child = ValoracionAssembler.Create(row);
-                ValoracionAssembler.ApplyToEntity(row, child);
-            child.UsuarioCreador = row.UsuarioCreadorId is int referenceRowValoracionesUsuarioCreador
-                ? await unitOfWork.UsuarioRepository.ReadAsync(referenceRowValoracionesUsuarioCreador) ?? throw new InvalidOperationException("El registro seleccionado de Usuario ya no existe.") : null!;
-                submittedValoraciones.Add(child);
-            }
-            var entity = await service.NewCustomizedAsync(model.Texto, model.Titulo, model.Enlace, string.Empty, model.UsuarioCreadorId.GetValueOrDefault());
-            entity.Rechazo = model.RechazoId is int referenceRechazo
-                ? await unitOfWork.RechazoRepository.ReadAsync(referenceRechazo) ?? throw new InvalidOperationException("El registro seleccionado de Rechazo ya no existe.") : null!;
-            entity.UsuarioCreador = model.UsuarioCreadorId is int referenceUsuarioCreador
-                ? await unitOfWork.UsuarioRepository.ReadAsync(referenceUsuarioCreador) ?? throw new InvalidOperationException("El registro seleccionado de Usuario ya no existe.") : null!;
-            
-            for (var index = 0; index < submittedValoraciones.Count; index++)
-            {
-                var child = submittedValoraciones[index];
-                child.Videojuego = entity;
-                if (!entity.Valoraciones.Contains(child)) entity.Valoraciones.Add(child);
-            }
-            await unitOfWork.VideojuegoRepository.SaveAsync(entity);
-
-            await unitOfWork.CommitAsync();
-        }
-        catch (Exception error)
-        {
-            await unitOfWork.RollbackAsync();
-            if (error is OperationCanceledException) throw;
-            _logger.LogError(error, "Could not save the record and its lines.");
-            ModelState.AddModelError(string.Empty, "No se han podido guardar el registro y sus líneas.");
-            return View(model);
-        }
-
-        return RedirectToAction(nameof(Index));
-    /*PROTECTED REGION END*/
-    }
-
     [HttpPost]
     [ValidateAntiForgeryToken]
     /*PROTECTED REGION ID(VideojuegoController_AprobarVideojuego_POST_attributes) START*/
@@ -256,6 +158,41 @@ public partial class VideojuegoController
         return RedirectToAction(nameof(Valoraciones), new { id });
     }
 
+    /// <summary>Edita una valoración propia (ValoracionUseCase.EditarValoracion).</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditarValoracion(int id, int valoracionId, string? texto, int estrellas)
+    {
+        var usuarioId = WikiGamesPaginas.UsuarioActualId(User);
+        if (usuarioId is null) return Challenge();
+
+        await using var unitOfWork = _useCaseUnitOfWorkFactory.Create();
+        var valoracion = await unitOfWork.ValoracionRepository.ReadAsync(valoracionId);
+        if (valoracion is null || valoracion.Videojuego?.Id != id) return NotFound();
+        if (valoracion.UsuarioCreador?.Id != usuarioId.Value) return Forbid();
+
+        if (string.IsNullOrWhiteSpace(texto) || texto.Trim().Length > 1000 || estrellas is < 1 or > 5)
+        {
+            TempData["Toast"] = "Escribe un comentario de hasta 1000 caracteres y elige de 1 a 5 estrellas";
+            return RedirectToAction(nameof(Valoraciones), new { id });
+        }
+
+        // Si no se cambian las estrellas se conserva la puntuación exacta (puede no ser múltiplo de 2).
+        var puntuacion = estrellas == WikiGamesPaginas.Estrellas(valoracion.Puntuacion) ? valoracion.Puntuacion : estrellas * 2f;
+        try
+        {
+            var useCase = new WikiGames.Application.UseCases.Valoracion.ValoracionUseCase(unitOfWork);
+            await useCase.EditarValoracionAsync(valoracionId, usuarioId.Value, texto, puntuacion);
+            TempData["Toast"] = "Comentario actualizado";
+        }
+        catch (ModelException error)
+        {
+            _logger.LogError(error, "Could not update Valoracion {Id}.", valoracionId);
+            TempData["Toast"] = "No se ha podido actualizar el comentario";
+        }
+        return RedirectToAction(nameof(Valoraciones), new { id });
+    }
+
     /// <summary>crear-videojuego.html · Formulario de solicitud de un videojuego nuevo.</summary>
     [HttpGet]
     public async Task<IActionResult> Nuevo()
@@ -348,9 +285,7 @@ public partial class VideojuegoController
 
     /// <summary>Un videojuego no aprobado solo lo ven su creador y los moderadores/administradores.</summary>
     private bool PuedeVerVideojuego(Videojuego entity) =>
-        entity.Estado == EstadoContenido.Aprobado
-        || User.IsUsuario<ModeradorModel>()
-        || (WikiGamesPaginas.UsuarioActualId(User) is int usuarioId && entity.UsuarioCreador?.Id == usuarioId);
+        VideojuegoService.PuedeVer(entity, WikiGamesPaginas.UsuarioActualId(User), User.IsUsuario<ModeradorModel>());
 
     private static ValoracionesJuegoViewModel BuildValoraciones(Videojuego entity, NuevaValoracionViewModel nueva) => new()
     {
@@ -382,6 +317,7 @@ public partial class VideojuegoController
             YaDenunciado = usuarioId is int uidDen && entity.Denuncias.Any(d => d.Denunciante?.Id == uidDen && d.Estado == EstadoContenido.Pendiente),
             EsDueno = usuarioId is int uidDueno && entity.UsuarioCreador?.Id == uidDueno,
             EsModerador = User.IsUsuario<ModeradorModel>(),
+            EsAdministrador = User.IsUsuario<AdministradorModel>(),
             RechazoId = entity.Rechazo?.Id,
             RechazoMotivo = entity.Rechazo?.Motivo,
             RechazoFecha = entity.Rechazo?.Fecha,
@@ -437,9 +373,7 @@ public partial class VideojuegoController
         if (usuarioId is null) return Challenge();
 
         await using var unitOfWork = _formUnitOfWorkFactory.Create();
-        var favoritos = (await unitOfWork.VideojuegoRepository.ReadAllAsync())
-            .Where(v => v.UsuarioFavorito.Any(u => u.Id == usuarioId.Value) && PuedeVerVideojuego(v))
-            .OrderBy(v => v.Titulo, StringComparer.CurrentCultureIgnoreCase)
+        var favoritos = (await new VideojuegoService(unitOfWork).FindFavoritosAsync(usuarioId.Value))
             .Select(VideojuegoAssembler.ToViewModel)
             .ToList();
         return View(favoritos);
@@ -457,32 +391,15 @@ public partial class VideojuegoController
         var entity = await unitOfWork.VideojuegoRepository.ReadAsync(id);
         if (entity is null || !PuedeVerVideojuego(entity)) return NotFound();
 
-        var usuario = await unitOfWork.UsuarioRepository.ReadAsync(usuarioId.Value);
-        if (usuario is null) return Challenge();
-
-        var yaEsFavorito = usuario.ContenidoFavorito.Any(c => c.Id == id);
         try
         {
-            await unitOfWork.BeginTransactionAsync("MVC.Videojuego.AlternarFavorito");
-            if (yaEsFavorito)
-            {
-                var existente = usuario.ContenidoFavorito.FirstOrDefault(c => c.Id == id);
-                if (existente is not null) usuario.ContenidoFavorito.Remove(existente);
-                entity.UsuarioFavorito.Remove(usuario);
-                await unitOfWork.UsuarioRepository.SaveAsync(usuario);
-                await unitOfWork.VideojuegoRepository.SaveAsync(entity);
-                TempData["Toast"] = "Eliminado de favoritos";
-            }
-            else
-            {
-                await new ContenidoService(unitOfWork).AddUsuarioFavoritoAsync(id, new[] { usuarioId.Value });
-                TempData["Toast"] = "Añadido a favoritos";
-            }
-            await unitOfWork.CommitAsync();
+            var useCase = new WikiGames.Application.UseCases.Contenido.ContenidoUseCase(unitOfWork);
+            TempData["Toast"] = await useCase.AlternarFavoritoAsync(id, usuarioId.Value)
+                ? "Añadido a favoritos"
+                : "Eliminado de favoritos";
         }
-        catch (Exception error) when (error is not OperationCanceledException)
+        catch (ModelException error)
         {
-            await unitOfWork.RollbackAsync();
             _logger.LogError(error, "Could not toggle favorite for Videojuego {Id}.", id);
             TempData["Toast"] = "No se ha podido actualizar favoritos";
         }
@@ -625,9 +542,10 @@ public partial class VideojuegoController
         return RedirectToAction(nameof(Ficha), new { id });
     }
 
-    /// <summary>Elimina un videojuego (su autor o un moderador/administrador).</summary>
+    /// <summary>Elimina un videojuego. Solo administradores.</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = UserRoles.Administrador)]
     public async Task<IActionResult> EliminarFicha(int id, string? origen, [FromServices] IWebFileStorage files)
     {
         var usuarioId = WikiGamesPaginas.UsuarioActualId(User);
@@ -637,92 +555,15 @@ public partial class VideojuegoController
         var entity = await unitOfWork.VideojuegoRepository.ReadAsync(id);
         if (entity is null) return NotFound();
 
-        var esDueno = entity.UsuarioCreador?.Id == usuarioId.Value;
-        var esModerador = User.IsUsuario<ModeradorModel>();
-        if (!esDueno && !esModerador) return Forbid();
-
         var titulo = entity.Titulo;
         var imagen = entity.Imagen;
         try
         {
-            async Task LimpiarContenidoAsync(Contenido contenido)
-            {
-                foreach (var u in contenido.UsuariosMeGusta.ToList())
-                {
-                    u.ContenidosMeGusta.Remove(contenido);
-                    await unitOfWork.UsuarioRepository.SaveAsync(u);
-                }
-                contenido.UsuariosMeGusta.Clear();
-
-                foreach (var u in contenido.UsuarioFavorito.ToList())
-                {
-                    u.ContenidoFavorito.Remove(contenido);
-                    await unitOfWork.UsuarioRepository.SaveAsync(u);
-                }
-                contenido.UsuarioFavorito.Clear();
-
-                foreach (var d in contenido.Denuncias.ToList())
-                {
-                    d.ContenidoDenunciado = null;
-                    await unitOfWork.DenunciaRepository.SaveAsync(d);
-                }
-                contenido.Denuncias.Clear();
-
-                foreach (var a in contenido.Acciones.ToList())
-                    await unitOfWork.AccionSistemaRepository.DeleteAsync(a);
-                contenido.Acciones.Clear();
-            }
-
-            await unitOfWork.BeginTransactionAsync("MVC.Videojuego.LimpiarRelaciones");
-            await LimpiarContenidoAsync(entity);
-            entity.Categorias.Clear();
-
-            foreach (var valoracion in entity.Valoraciones.ToList())
-                await LimpiarContenidoAsync(valoracion);
-
-            foreach (var tema in entity.Temas.ToList())
-            {
-                foreach (var comentario in tema.Comentarios.ToList())
-                {
-                    await LimpiarContenidoAsync(comentario);
-                    comentario.ComentarioAsociado = null;
-                    await unitOfWork.ComentarioRepository.SaveAsync(comentario);
-                }
-                foreach (var comentario in tema.Comentarios.ToList())
-                    await unitOfWork.ComentarioRepository.DeleteAsync(comentario);
-                await LimpiarContenidoAsync(tema);
-                await unitOfWork.TemaConversacionRepository.DeleteAsync(tema);
-            }
-            entity.Temas.Clear();
-
-            var rechazo = entity.Rechazo;
-            if (rechazo is not null)
-            {
-                entity.Rechazo = null;
-                await unitOfWork.VideojuegoRepository.SaveAsync(entity);
-                await unitOfWork.RechazoRepository.DeleteAsync(rechazo);
-            }
-            else
-            {
-                await unitOfWork.VideojuegoRepository.SaveAsync(entity);
-            }
-            await unitOfWork.CommitAsync();
-
-            if (esModerador && !esDueno)
-            {
-                var useCase = new WikiGames.Application.UseCases.Contenido.ContenidoUseCase(unitOfWork);
-                await useCase.DestroyAsync(id);
-            }
-            else
-            {
-                await unitOfWork.BeginTransactionAsync("MVC.Videojuego.Eliminar");
-                await new VideojuegoService(unitOfWork).DestroyAsync(id);
-                await unitOfWork.CommitAsync();
-            }
+            var useCase = new WikiGames.Application.UseCases.Videojuego.VideojuegoUseCase(unitOfWork);
+            await useCase.EliminarFichaAsync(id, usuarioId.Value);
         }
-        catch (Exception error) when (error is not OperationCanceledException)
+        catch (ModelException error)
         {
-            await unitOfWork.RollbackAsync();
             _logger.LogError(error, "Could not delete Videojuego {Id}.", id);
             TempData["Toast"] = $"No se ha podido eliminar «{titulo}»";
             return RedirectToAction(nameof(Ficha), new { id });

@@ -9,7 +9,6 @@
     {
         (null, "Todas"), (EstadoContenido.Pendiente, "Pendientes"), (EstadoContenido.Aprobado, "Aprobadas"), (EstadoContenido.Rechazado, "Rechazadas"),
     };
-    var estados = new[] { EstadoContenido.Pendiente, EstadoContenido.Aprobado, EstadoContenido.Rechazado };
 }
 
 <main class="container">
@@ -51,25 +50,21 @@
                         <div class="sub">@d.TipoContenido · Denuncia #@d.Id · @d.Fecha.ToString("dd MMM yyyy, HH:mm")</div>
                     </div>
                 </div>
-                @* El estado solo puede pasar de Pendiente a Aprobado / Rechazado (DenunciaUseCase). *@
-                <form class="inline-form" method="post" asp-controller="Denuncia" asp-action="Resolver" asp-route-id="@d.Id" asp-route-filtro="@Model.Estado">
-                    <select class="field status-@d.Estado" name="estado" data-autosubmit disabled="@(!pendiente)" aria-label="Estado de la denuncia #@d.Id">
-                        @foreach (var e in estados)
-                        {
-                            <option value="@e" selected="@(e == d.Estado)">@e</option>
-                        }
-                    </select>
-                </form>
-                <div class="report-actions">
-                    <form class="inline-form" method="post" asp-controller="Denuncia" asp-action="Resolver" asp-route-id="@d.Id" asp-route-filtro="@Model.Estado">
-                        <input type="hidden" name="estado" value="@EstadoContenido.Aprobado">
-                        <button class="btn btn-sm btn-success" type="submit" disabled="@(!pendiente)"><span data-icon="check"></span>Aceptar</button>
-                    </form>
-                    <form class="inline-form" method="post" asp-controller="Denuncia" asp-action="Resolver" asp-route-id="@d.Id" asp-route-filtro="@Model.Estado">
-                        <input type="hidden" name="estado" value="@EstadoContenido.Rechazado">
-                        <button class="btn btn-sm btn-danger" type="submit" disabled="@(!pendiente)"><span data-icon="x"></span>Rechazar</button>
-                    </form>
-                </div>
+                @* Una denuncia no se edita: solo se acepta o se rechaza mientras está pendiente. *@
+                <span class="field status-@d.Estado">@d.Estado</span>
+                @if (pendiente)
+                {
+                    <div class="report-actions">
+                        <form class="inline-form" method="post" asp-controller="Denuncia" asp-action="Resolver" asp-route-id="@d.Id" asp-route-filtro="@Model.Estado">
+                            <input type="hidden" name="estado" value="@EstadoContenido.Aprobado">
+                            <button class="btn btn-sm btn-success" type="submit"><span data-icon="check"></span>Aceptar</button>
+                        </form>
+                        <form class="inline-form" method="post" asp-controller="Denuncia" asp-action="Resolver" asp-route-id="@d.Id" asp-route-filtro="@Model.Estado">
+                            <input type="hidden" name="estado" value="@EstadoContenido.Rechazado">
+                            <button class="btn btn-sm btn-danger" type="submit"><span data-icon="x"></span>Rechazar</button>
+                        </form>
+                    </div>
+                }
             </article>
         }
     </section>

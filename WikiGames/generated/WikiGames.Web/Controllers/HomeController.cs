@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
-using WikiGames.Domain.Enums;
+using WikiGames.Application.Services;
 using WikiGames.Web.Assemblers;
 using WikiGames.Web.Utils.Paginas;
 using WikiGames.Web.ViewModels;
@@ -25,27 +25,16 @@ public sealed class HomeController : Controller
     {
         await using var unitOfWork = _unitOfWorkFactory.Create();
         var categorias = await unitOfWork.CategoriaRepository.ReadAllAsync();
-        var videojuegos = (await unitOfWork.VideojuegoRepository.ReadAllAsync())
-            .Where(v => v.Estado == EstadoContenido.Aprobado);
-
         var filtro = q?.Trim();
-        if (!string.IsNullOrEmpty(filtro))
-            videojuegos = videojuegos.Where(v => v.Titulo.Contains(filtro, StringComparison.CurrentCultureIgnoreCase));
-
-        if (categoria is int categoriaId && categorias.Any(c => c.Id == categoriaId))
-        {
-            var ids = WikiGamesPaginas.ConDescendientes(categorias, categoriaId);
-            videojuegos = videojuegos.Where(v => v.Categorias.Any(c => ids.Contains(c.Id)));
-        }
-        else categoria = null;
+        if (categorias.All(c => c.Id != categoria)) categoria = null;
 
         orden = orden is InicioViewModel.OrdenValorado or InicioViewModel.OrdenRecientes ? orden : InicioViewModel.OrdenPopular;
-        videojuegos = orden switch
+        var videojuegos = await new VideojuegoService(unitOfWork).BuscarAsync(filtro, categoria, orden switch
         {
-            InicioViewModel.OrdenValorado => videojuegos.OrderByDescending(v => v.PuntuacionMedia),
-            InicioViewModel.OrdenRecientes => videojuegos.OrderByDescending(v => v.FechaCreacion),
-            _ => videojuegos.OrderByDescending(v => v.NumeroMeGusta),
-        };
+            InicioViewModel.OrdenValorado => OrdenVideojuegos.Valorado,
+            InicioViewModel.OrdenRecientes => OrdenVideojuegos.Recientes,
+            _ => OrdenVideojuegos.Popular,
+        });
 
         return View("Inicio", new InicioViewModel
         {

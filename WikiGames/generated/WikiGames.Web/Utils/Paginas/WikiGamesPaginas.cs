@@ -37,20 +37,9 @@ public static class WikiGamesPaginas
         return result;
     }
 
-    /// <summary>Una categoría incluye también a todas sus subcategorías.</summary>
-    public static HashSet<int> ConDescendientes(IEnumerable<Categoria> categorias, int id)
-    {
-        var all = categorias.ToList();
-        var result = new HashSet<int> { id };
-        var pendientes = new Queue<int>(result);
-        while (pendientes.Count > 0)
-        {
-            var actual = pendientes.Dequeue();
-            foreach (var hija in all.Where(c => c.Padre?.Id == actual))
-                if (result.Add(hija.Id)) pendientes.Enqueue(hija.Id);
-        }
-        return result;
-    }
+    /// <summary>Puntuación (0–10) como número de estrellas (1–5).</summary>
+    public static int Estrellas(float puntuacion) =>
+        Math.Clamp((int)Math.Round(puntuacion / 2, MidpointRounding.AwayFromZero), 1, 5);
 
     // ------------------------------------------------------------------ Imágenes
     // Videojuego.imagen es File en el TDM: IWebFileStorage valida y guarda el archivo, y la entidad

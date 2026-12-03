@@ -218,21 +218,6 @@ public async Task<IActionResult> Details(int id)
     /*PROTECTED REGION END*/
     }
 
-    [HttpPost]
-    [ActionName("Delete")]
-    [ValidateAntiForgeryToken]
-    /*PROTECTED REGION ID(TemaConversacionController_DeleteConfirmed_POST_attributes) START*/
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> DeleteConfirmed(int id)
-    {
-    /*PROTECTED REGION ID(TemaConversacionController_DeleteConfirmed_POST_body) ENABLED START*/
-
-        if (!ModelState.IsValid) return BadRequest(ModelState);
-        await _temaConversacionService.DestroyAsync(id);
-        return RedirectToAction(nameof(Index));
-    /*PROTECTED REGION END*/
-    }
-
     [HttpGet]
     /*PROTECTED REGION ID(TemaConversacionController_FindByTitulo_GET_attributes) START*/
     /*PROTECTED REGION END*/
@@ -254,20 +239,6 @@ public async Task<IActionResult> Details(int id)
 
         var result = await _temaConversacionService.FindByRecientesAsync();
         return Ok(result.Select(TemaConversacionAssembler.ToViewModel).ToList());
-    /*PROTECTED REGION END*/
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    /*PROTECTED REGION ID(TemaConversacionController_AddDenuncia_POST_attributes) START*/
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> AddDenuncia(int p_oid, IReadOnlyList<int> p_denuncia_oids)
-    {
-    /*PROTECTED REGION ID(TemaConversacionController_AddDenuncia_POST_body) START*/
-
-        if (!ModelState.IsValid) return BadRequest(ModelState);
-        await _contenidoService.AddDenunciaAsync(p_oid, p_denuncia_oids);
-        return NoContent();
     /*PROTECTED REGION END*/
     }
 

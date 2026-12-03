@@ -26,36 +26,10 @@ public partial class UsuarioController : Controller
     {
         _usuarioService = usuarioService;
 
-
         _useCaseUnitOfWorkFactory = useCaseUnitOfWorkFactory;
         _logger = logger ?? global::Microsoft.Extensions.Logging.Abstractions.NullLogger<UsuarioController>.Instance;
     }
     /*PROTECTED REGION END*/
-    [HttpGet]
-    /*PROTECTED REGION ID(UsuarioController_Index_GET_attributes) START*/
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> Index()
-    {
-    /*PROTECTED REGION ID(UsuarioController_Index_GET_body) START*/
-
-        var entities = await _usuarioService.ReadAllAsync();
-        return View(entities.Select(UsuarioAssembler.ToViewModel).ToList());
-    /*PROTECTED REGION END*/
-    }
-
-    [HttpGet]
-    /*PROTECTED REGION ID(UsuarioController_Details_GET_attributes) START*/
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> Details(int id)
-    {
-    /*PROTECTED REGION ID(UsuarioController_Details_GET_body) START*/
-
-        var entity = await _usuarioService.ReadOIDAsync(id);
-        if (entity is null) return NotFound();
-        return View(UsuarioAssembler.ToViewModel(entity));
-    /*PROTECTED REGION END*/
-    }
-
     [HttpGet]
     /*PROTECTED REGION ID(UsuarioController_Register_GET_attributes) START*/
     [AllowAnonymous]
@@ -76,7 +50,6 @@ public partial class UsuarioController : Controller
     public async Task<IActionResult> Register(WikiGames.Web.ViewModels.UsuarioViewModel model)
     {
     /*PROTECTED REGION ID(UsuarioController_Register_POST_body) ENABLED START*/
-
 
         if (string.IsNullOrEmpty(model.Password)) ModelState.AddModelError(nameof(model.Password), "Debes indicar una contraseña.");
         if (!ModelState.IsValid) return View(model);
@@ -106,65 +79,7 @@ public partial class UsuarioController : Controller
             ModelState.AddModelError(string.Empty, "Tu cuenta ya está creada. Inicia sesión desde la página de acceso.");
             return View(model);
         }
-        return RedirectToAction(nameof(Index));
-    /*PROTECTED REGION END*/
-    }
-
-    [HttpGet]
-    /*PROTECTED REGION ID(UsuarioController_Edit_GET_attributes) START*/
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> Edit(int id)
-    {
-    /*PROTECTED REGION ID(UsuarioController_Edit_GET_body) START*/
-
-        var entity = await _usuarioService.ReadOIDAsync(id);
-        if (entity is null) return NotFound();
-        return View(UsuarioAssembler.ToViewModel(entity));
-    /*PROTECTED REGION END*/
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    /*PROTECTED REGION ID(UsuarioController_Edit_POST_attributes) START*/
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> Edit(int id, WikiGames.Web.ViewModels.UsuarioViewModel model)
-    {
-    /*PROTECTED REGION ID(UsuarioController_Edit_POST_body) ENABLED START*/
-
-
-        if (!ModelState.IsValid) return View(model);
-        var stored = await _usuarioService.ReadOIDAsync(id);
-        if (stored is null) return NotFound();
-        // Only an AdministradorModel may change the class (role) of an account.
-        // Everyone else keeps the role stored in the backend.
-        var rol = User.IsUsuario<AdministradorModel>()
-            ? UsuarioModelMapper.ToRol(UsuarioModelMapper.FromViewModel(model))
-            : UsuarioModelMapper.FromEntity(stored).Rol;
-        try
-        {
-            await _usuarioService.ModifyAsync(id, model.Name, model.Email, (string.IsNullOrEmpty(model.Password) ? stored.Password : model.Password), rol);
-        }
-        catch (Exception error) when (error is not OperationCanceledException)
-        {
-            _logger.LogError(error, "Could not update the record.");
-            ModelState.AddModelError(string.Empty, "No se ha podido guardar el registro. Inténtalo de nuevo.");
-            return View(model);
-        }
-        return RedirectToAction(nameof(Index));
-    /*PROTECTED REGION END*/
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    /*PROTECTED REGION ID(UsuarioController_AddDenunciasRecibida_POST_attributes) START*/
-    /*PROTECTED REGION END*/
-    public async Task<IActionResult> AddDenunciasRecibida(int p_oid, IReadOnlyList<int> p_denuncia_oids)
-    {
-    /*PROTECTED REGION ID(UsuarioController_AddDenunciasRecibida_POST_body) START*/
-
-        if (!ModelState.IsValid) return BadRequest(ModelState);
-        await _usuarioService.AddDenunciasRecibidaAsync(p_oid, p_denuncia_oids);
-        return NoContent();
+        return RedirectToAction("Index", "Home");
     /*PROTECTED REGION END*/
     }
 
