@@ -23,11 +23,11 @@
   --interface-font: 'Iceland', sans-serif;
 
   /* Tamaños de letra (uno por tipo de texto) */
-  --videogame-font-size: 2.75rem;
-  --title-font-size: 2.25rem;
-  --subtitle-font-size: 1.75rem;
-  --user-content-font-size: 1.5rem;
-  --interface-font-size: 1.5rem;
+  --videogame-font-size: 2.25rem;
+  --title-font-size: 1.75rem;
+  --subtitle-font-size: 1.35rem;
+  --user-content-font-size: 1.05rem;
+  --interface-font-size: 1.15rem;
 
   /* 60 % · fondos */
   --bg-color: #393939;
@@ -66,7 +66,7 @@ img { max-width: 100%; display: block; }
   position: sticky; top: 0; z-index: 20;
   height: 64px;
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 0 max(16px, calc((100% - 1120px) / 2 + 16px));
+  padding: 0 max(16px, calc((100% - 1400px) / 2 + 16px));
   background: var(--bg-scnd-color);
   border-bottom: 1px solid;
 }
@@ -74,7 +74,9 @@ img { max-width: 100%; display: block; }
 .logo { width: 34px; height: 34px; }
 /* Contorno claro: las letras negras del logo no se leen sobre el fondo oscuro de la cabecera. */
 .brand-logo { height: 48px; width: auto; flex: none; filter: drop-shadow(1px 0 0 var(--secondary-color)) drop-shadow(-1px 0 0 var(--secondary-color)) drop-shadow(0 1px 0 var(--secondary-color)) drop-shadow(0 -1px 0 var(--secondary-color)); }
+.nav-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .nav-actions { display: flex; align-items: center; gap: 8px; }
+.nav-sep { width: 1px; height: 24px; background: var(--border-color); flex: none; margin: 0 2px; }
 
 /* ---------- Botones ---------- */
 .btn {
@@ -138,8 +140,9 @@ textarea.field { height: auto; min-height: 120px; padding: 12px 14px; resize: ve
 .game-header-cover .cover-ph { width: 100%; height: 100%; }
 .game-header-info h1 { margin: 4px 0 6px; }
 .game-header-info p { margin: 0 0 10px; }
-.back-link { display: inline-flex; align-items: center; gap: 2px; }
-.back-link .icon { width: 16px; height: 16px; }
+.back-link { display: flex; width: fit-content; align-items: center; gap: 6px; margin: 0 0 16px auto; padding: 6px 14px; border: 1px solid; }
+.back-link [data-icon] { display: inline-flex; align-items: center; flex: none; }
+.back-link .icon { width: 18px; height: 18px; }
 .tabs { grid-column: 1 / -1; display: flex; gap: 4px; border-bottom: 1px solid; }
 .tabs a { padding: 10px 16px; }
 .tabs a.active { text-decoration: underline; }
@@ -245,8 +248,8 @@ h1, h2, h3, h4, h5, h6, .page-title, .thread-title, strong, b { color: var(--sec
 .star-input button { color: var(--muted-color); }
 
 /* ---- 10 % · acentos ---- */
-.btn-primary, .bb-primary { background: var(--main-color); border-color: var(--main-color); color: var(--secondary-color); }
-.btn-primary:hover, .bb-primary:hover { background: var(--main-scnd-color); border-color: var(--main-scnd-color); color: var(--bg-color); }
+.btn-primary, .bb-primary, .back-link { background: var(--main-color); border-color: var(--main-color); color: var(--secondary-color); }
+.btn-primary:hover, .bb-primary:hover, .back-link:hover { background: var(--main-scnd-color); border-color: var(--main-scnd-color); color: var(--bg-color); }
 .btn-danger { color: var(--main-scnd-color); border-color: var(--main-scnd-color); }
 .btn-danger:hover { background: var(--main-color); border-color: var(--main-color); color: var(--secondary-color); }
 .btn:disabled, .icon-btn:disabled { opacity: .45; cursor: not-allowed; }
@@ -258,7 +261,7 @@ h1, h2, h3, h4, h5, h6, .page-title, .thread-title, strong, b { color: var(--sec
 .req, .error-msg { color: var(--main-scnd-color); }
 .field.invalid { border-color: var(--main-color); }
 .cat-option.focus { outline-color: var(--main-scnd-color); }
-.review-text a, .thread-desc a, .back-link:hover, .thread-card:hover .thread-title,
+.review-text a, .thread-desc a, .thread-card:hover .thread-title,
 .game-card:hover .cover-ph { color: var(--main-scnd-color); }
 .dropzone:hover { border-color: var(--main-scnd-color); }
 :focus-visible { outline: 2px solid var(--main-scnd-color); outline-offset: 2px; }
@@ -276,7 +279,7 @@ button, input, select, textarea { font-size: inherit; }
 
 /* ---- Contenido creado por los usuarios (comentarios, descripciones, mensajes) ---- */
 .review-text, .thread-desc, .game-header-info > p,
-.report-main p.muted { font-family: var(--user-content-font); font-size: var(--user-content-font-size); }
+.report-main p.muted { font-family: var(--user-content-font); font-size: var(--user-content-font-size); line-height: 1.5; }
 
 /* ---- Subtítulos ---- */
 h3, h4, h5, h6, .page-sub,
@@ -309,11 +312,11 @@ h1, h2, .page-title, .thread-title,
 }
 @media (max-width: 560px) {
   .brand span { display: none; }
-  .nav-actions .btn span { display: none; }
+  .nav-actions .btn span:not([data-icon]) { display: none; }
   .nav-actions .btn { width: 40px; padding: 0; }
   .filters { grid-template-columns: 1fr; }
   .game-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
-  .bb-item span { display: none; }
+  .bb-item span:not([data-icon]) { display: none; }
   .bb-item { padding: 0 16px; }
   .game-header { grid-template-columns: 80px 1fr; gap: 14px; }
   .form-card { padding: 18px; }
@@ -324,7 +327,29 @@ h1, h2, .page-title, .thread-title,
  * (formularios POST con antiforgery, mensajes de validación del servidor…)
  * ===================================================================== */
 .inline-form { display: contents; }               /* el <form> no altera la rejilla de la tarjeta */
-.nav-user { color: var(--muted-color); max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-user {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 36px; padding: 0 12px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-thrd-color);
+  color: var(--primary-color);
+  max-width: 220px;
+}
+.nav-user [data-icon] { display: inline-flex; align-items: center; flex: none; }
+.nav-user:hover, .nav-user.active { border-color: var(--main-scnd-color); color: var(--secondary-color); }
+.nav-user .icon { width: 16px; height: 16px; color: var(--main-scnd-color); }
+.nav-user span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.icon-btn.active { border-color: var(--main-scnd-color); color: var(--main-scnd-color); background: var(--bg-thrd-color); }
+.icon-btn.nav-logout {
+  background: color-mix(in srgb, var(--main-color) 42%, var(--bg-scnd-color));
+  border-color: var(--main-scnd-color);
+  color: var(--secondary-color);
+}
+.icon-btn.nav-logout:hover {
+  background: var(--main-color);
+  border-color: var(--main-color);
+  color: var(--secondary-color);
+}
 .field-validation-error, .validation-summary-errors { color: var(--main-scnd-color); }
 .validation-summary-errors ul { margin: 0 0 16px; padding-left: 18px; }
 .field-validation-valid, .validation-summary-valid { display: none; }
@@ -332,7 +357,7 @@ h1, h2, .page-title, .thread-title,
 .login-hint { padding: 20px; margin-bottom: 28px; text-align: center; }
 .login-hint a { color: var(--main-scnd-color); text-decoration: underline; }
 .report-card .line a.target:hover { border-color: var(--main-scnd-color); }
-@media (max-width: 560px) { .nav-user { display: none; } }
+@media (max-width: 560px) { .nav-left .nav-sep, .nav-user { display: none; } }
 /* Filtros de denuncias: en ASP.NET son enlaces GET (?estado=...) en vez de botones. */
 .seg a { padding: 6px 14px; color: var(--primary-color); }
 .seg a:hover { background: var(--bg-thrd-color); }
@@ -378,7 +403,7 @@ h1, h2, .page-title, .thread-title,
 .modal-body { padding: 22px 24px; }
 .modal-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .modal-icon { width: 40px; height: 40px; flex: none; display: inline-grid; place-items: center; border: 1px solid var(--main-scnd-color); color: var(--main-scnd-color); background: var(--bg-thrd-color); }
-.modal-msg { margin: 0 0 22px; overflow-wrap: anywhere; font-family: var(--user-content-font); font-size: calc(var(--user-content-font-size) * .8); }
+.modal-msg { margin: 0 0 22px; overflow-wrap: anywhere; font-family: var(--user-content-font); font-size: var(--user-content-font-size); line-height: 1.5; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 @media (max-width: 560px) { .modal-actions .btn { flex: 1; } }
 
@@ -387,3 +412,32 @@ h1, h2, .page-title, .thread-title,
 .chip.cat-chip, .cat-selected .chip.cat-chip { gap: 10px; padding: 5px 10px 5px 6px; border-radius: 999px; }
 .cat-chip::after { content: ""; flex: none; width: 36px; height: 36px; background: url('../assets/images/botones.svg') center / contain no-repeat; }
 .cat-chip-name { display: inline-flex; align-items: center; gap: 6px; padding: 4px 14px; border: 1px solid var(--border-color); border-radius: 999px; background: var(--bg-color); }
+
+/* ---------- Mejoras UX nivel 1 (portada, formularios auth) ---------- */
+.toolbar-row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; }
+.toolbar-row .search-date { width: 220px; }
+.toolbar-btns { display: flex; gap: 8px; }
+@media (max-width: 760px) {
+  .toolbar-row { grid-template-columns: 1fr; }
+  .toolbar-row .search-date { width: 100%; }
+  .toolbar-btns .btn { flex: 1; }
+}
+.game-card-meta {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  padding: 28px 10px 8px;
+  background: linear-gradient(to top, rgba(20, 14, 14, .94) 55%, transparent);
+  display: flex; flex-direction: column; gap: 3px;
+}
+.game-card-title {
+  font-family: var(--videogame-font); font-size: .95rem; color: var(--secondary-color);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.game-card-stats { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .85rem; color: var(--primary-color); }
+.game-card-stat { display: inline-flex; align-items: center; gap: 4px; }
+.game-card-stat [data-icon] { display: inline-flex; align-items: center; }
+.game-card-stat .icon, .game-card-stat svg { width: 14px; height: 14px; color: var(--main-scnd-color); }
+.password-wrap { position: relative; display: flex; align-items: center; }
+.password-wrap .field { padding-right: 46px; }
+.password-toggle { position: absolute; right: 2px; border: 0; background: transparent; }
+.auth-footer { margin-top: 18px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.auth-footer p { margin: 0; }

@@ -22,7 +22,7 @@
         }
         @foreach (var t in Model.Temas)
         {
-            <a class="card thread-card" id="tema-@t.Id" href="../../TemaConversacion/Details/@t.Id">
+            <a class="card thread-card" id="tema-@t.Id" asp-controller="TemaConversacion" asp-action="Details" asp-route-id="@t.Id">
                 <h3 class="thread-title">@t.Titulo</h3>
                 <p class="thread-desc">@t.Texto</p>
                 <div class="thread-meta">

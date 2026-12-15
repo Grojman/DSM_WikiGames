@@ -1,4 +1,4 @@
-﻿// HARIA-WEB MVC managed manual-controller
+// HARIA-WEB MVC managed manual-controller
 /*PROTECTED REGION ID(UsuarioController_manual_usings) ENABLED START*/
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
@@ -174,5 +174,36 @@ public partial class UsuarioController
 
         TempData["Toast"] = "Contraseña actualizada";
         return RedirectToAction(nameof(Ajustes));
+    }
+
+    // =====================================================================
+    // Página WikiGames "Mi perfil". Usuario autenticado: datos propios y sus videojuegos.
+    // Acciones enteramente manuales: HARIA las conserva al regenerar.
+    // =====================================================================
+
+    [HttpGet]
+    public async Task<IActionResult> Perfil(EstadoContenido? estado)
+    {
+        var usuarioId = WikiGamesPaginas.UsuarioActualId(User);
+        if (usuarioId is null) return Challenge();
+
+        await using var unitOfWork = _useCaseUnitOfWorkFactory.Create();
+        var entity = await unitOfWork.UsuarioRepository.ReadAsync(usuarioId.Value);
+        if (entity is null) return Challenge();
+
+        var videojuegos = (await unitOfWork.VideojuegoRepository.ReadAllAsync())
+            .Where(v => v.UsuarioCreador?.Id == usuarioId.Value
+                && (estado is null || v.Estado == estado))
+            .OrderByDescending(v => v.FechaCreacion)
+            .ThenByDescending(v => v.Id)
+            .Select(VideojuegoAssembler.ToViewModelConCategorias)
+            .ToList();
+
+        return View(new PerfilUsuarioViewModel
+        {
+            Usuario = UsuarioAssembler.ToViewModel(entity),
+            Estado = estado,
+            Videojuegos = videojuegos,
+        });
     }
 }

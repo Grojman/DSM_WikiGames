@@ -4,7 +4,7 @@
 @using WikiGames.Web.Utils.Paginas
 @{
     Layout = "_WikiGamesLayout";
-    ViewData["Title"] = $"Comentarios · {Model.Videojuego.Titulo}";
+    ViewData["Title"] = $"Valoraciones · {Model.Videojuego.Titulo}";
     ViewData["Page"] = "comentarios";
     var autenticado = User.Identity?.IsAuthenticated == true;
     var usuarioId = WikiGamesPaginas.UsuarioActualId(User);
@@ -14,21 +14,21 @@
 <main class="container">
     <partial name="WikiGames/_GameHeader" model="Model.Videojuego" view-data='new ViewDataDictionary(ViewData) { ["Tab"] = "comentarios" }' />
 
-    <h2 class="page-title">Comentarios</h2>
+    <h2 class="page-title">Valoraciones</h2>
 
     @if (autenticado)
     {
         <form id="review-form" class="card review-form" method="post" asp-controller="Videojuego" asp-action="Valorar" asp-route-id="@Model.Videojuego.Id">
             <div asp-validation-summary="All"></div>
-            <label asp-for="Nueva.Texto" class="sr-only">Tu comentario</label>
-            <textarea asp-for="Nueva.Texto" id="texto" class="field" placeholder="¿Qué te ha parecido la demo? Cuéntaselo a los desarrolladores…" maxlength="1000"></textarea>
+            <label asp-for="Nueva.Texto" class="sr-only">Tu valoración</label>
+            <textarea asp-for="Nueva.Texto" id="texto" class="field" placeholder="¿Qué te ha parecido este juego? Comparte tu opinión…" maxlength="1000"></textarea>
             <input type="hidden" asp-for="Nueva.Estrellas" id="estrellas">
             <div class="review-form-footer">
                 <div class="rating-label">
                     <span class="muted" id="rating-text">Tu puntuación</span>
                     <div id="star-input" class="star-input" role="radiogroup" aria-labelledby="rating-text"></div>
                 </div>
-                <button id="submit" class="btn btn-primary" type="submit" disabled>Publicar comentario</button>
+                <button id="submit" class="btn btn-primary" type="submit" disabled>Publicar valoración</button>
             </div>
         </form>
     }
@@ -39,10 +39,10 @@
         </div>
     }
 
-    <section id="list" class="review-list" aria-label="Lista de comentarios">
+    <section id="list" class="review-list" aria-label="Lista de valoraciones">
         @if (Model.Valoraciones.Count == 0)
         {
-            <div class="empty">Todavía no hay comentarios. ¡Sé el primero en valorar este juego!</div>
+            <div class="empty">Todavía no hay valoraciones. ¡Sé el primero en valorar este juego!</div>
         }
         @foreach (var v in Model.Valoraciones)
         {

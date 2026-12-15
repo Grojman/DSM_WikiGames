@@ -5,22 +5,54 @@
     Layout = "_WikiGamesLayout";
     ViewData["Title"] = "Iniciar sesión";
 }
-   <main class="container narrow">
-        <h1 class="page-title">Iniciar sesion</h1>
+<main class="container narrow">
+    <a class="back-link" asp-controller="Home" asp-action="Index"><span data-icon="back"></span>Volver al catálogo</a>
+    <h1 class="page-title">Iniciar sesión</h1>
+
     <div class="card form-card">
         <form asp-action="Login" method="post">
-            <input asp-for="Identifier" type="text" placeholder="Email" class="field">
-            <br><br><input asp-for="Password" type="password" placeholder="Contraseña" class="field">
-            <br><br><input type="submit" class="btn btn-primary" value="Acceder">
+            <input asp-for="ReturnUrl" type="hidden" />
+            <div asp-validation-summary="ModelOnly" class="validation-summary-errors" role="alert"></div>
+
+            <div class="form-group">
+                <label class="label" asp-for="Identifier">Usuario o email</label>
+                <input asp-for="Identifier" type="text" placeholder="Nombre de usuario o email" class="field" autocomplete="username" required>
+                <span asp-validation-for="Identifier" class="field-validation-error"></span>
+            </div>
+
+            <div class="form-group">
+                <label class="label" asp-for="Password">Contraseña</label>
+                <div class="password-wrap">
+                    <input asp-for="Password" id="login-pass" type="password" placeholder="Contraseña" class="field" autocomplete="current-password" required>
+                    <button type="button" class="icon-btn password-toggle" data-toggle-pass="login-pass" title="Mostrar u ocultar contraseña" aria-label="Mostrar u ocultar contraseña"><span data-icon="eye"></span></button>
+                </div>
+                <span asp-validation-for="Password" class="field-validation-error"></span>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Acceder</button>
+            </div>
         </form>
     </div>
-    <div>
-        <p>¿No tienes cuenta?</p>
-       <a href="/Usuario/Register"><button>Creala aquí</button></a>
+
+    <div class="auth-footer">
+        <p class="muted">¿No tienes cuenta?</p>
+        <a class="btn" asp-controller="Usuario" asp-action="Register">Créala aquí</a>
     </div>
-    </main>
-    <script src="js/common.js"></script>
-    <script src="js/data.js"></script>
+</main>
+
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.querySelectorAll("[data-toggle-pass]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const input = document.getElementById(btn.dataset.togglePass);
+                if (!input) return;
+                const show = input.type === "password";
+                input.type = show ? "text" : "password";
+                const icon = btn.querySelector("[data-icon]");
+                if (icon) icon.innerHTML = show ? UI.ICONS.eyeOff : UI.ICONS.eye;
+            });
+        });
+    </script>
 }

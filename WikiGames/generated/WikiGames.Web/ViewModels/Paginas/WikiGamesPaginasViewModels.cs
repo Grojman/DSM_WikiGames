@@ -236,3 +236,11 @@ public sealed class AjustesViewModel
     [Display(Name = "Repetir nueva contraseña")]
     public string PasswordConfirmacion { get; set; } = string.Empty;
 }
+
+/// <summary>Página Mi perfil. Datos del usuario autenticado y sus videojuegos (aprobados, pendientes y rechazados).</summary>
+public sealed class PerfilUsuarioViewModel
+{
+    public UsuarioViewModel Usuario { get; set; } = new();
+    public EstadoContenido? Estado { get; set; }
+    public List<VideojuegoViewModel> Videojuegos { get; set; } = new();
+}

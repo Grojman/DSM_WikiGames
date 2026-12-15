@@ -6,23 +6,35 @@
     ViewData["Title"] = "Inicio";
     ViewData["Page"] = "home";
     var total = Model.Videojuegos.Count;
+    var hayFiltros = !string.IsNullOrWhiteSpace(Model.Q) || Model.Fecha.HasValue || Model.Categoria.HasValue;
 }
 
 <main class="container">
     <form class="toolbar" method="get" asp-controller="Home" asp-action="Index" role="search" aria-label="Buscar y filtrar">
-        <div class="search">
-            <span data-icon="search"></span>
-            <input id="q" name="q" value="@Model.Q" class="field" type="search" placeholder="Buscar videojuegos…" aria-label="Buscar videojuegos" autocomplete="off">
+        <div class="toolbar-row">
+            <div class="search">
+                <span data-icon="search"></span>
+                <input id="q" name="q" value="@Model.Q" class="field" type="search" placeholder="Buscar videojuegos…" aria-label="Buscar videojuegos" autocomplete="off">
+            </div>
+            <div class="search search-date">
+                <span data-icon="calendar"></span>
+                <input id="fecha"
+                       name="fecha"
+                       value="@Model.Fecha?.ToString("yyyy-MM-dd")"
+                       class="field"
+                       type="date"
+                       data-autosubmit
+                       title="Filtrar por fecha exacta de publicación"
+                       aria-label="Buscar videojuegos por fecha">
+            </div>
+            <div class="toolbar-btns">
+                <button type="submit" class="btn btn-primary">Buscar</button>
+                @if (hayFiltros)
+                {
+                    <a class="btn" asp-controller="Home" asp-action="Index">Limpiar</a>
+                }
+            </div>
         </div>
-        <div class="search">
-    <span data-icon="calendar"></span>
-    <input id="fecha"
-           name="fecha"
-           value="@Model.Fecha?.ToString("yyyy-MM-dd")"
-           class="field"
-           type="date"
-           aria-label="Buscar videojuegos por fecha">
-</div>
         <div class="filters">
             <label>Ordenar por
                 <select id="orden" name="orden" class="field" data-autosubmit>
@@ -48,12 +60,25 @@
     <section id="grid" class="game-grid" aria-label="Videojuegos disponibles">
         @if (total == 0)
         {
-            <div class="empty" style="grid-column:1/-1">No hay videojuegos que coincidan con la búsqueda.</div>
+            <div class="empty" style="grid-column:1/-1">
+                <p style="margin: 0 0 12px;">No hay videojuegos que coincidan con la búsqueda.</p>
+                @if (hayFiltros)
+                {
+                    <a class="btn btn-sm" asp-controller="Home" asp-action="Index">Limpiar filtros</a>
+                }
+            </div>
         }
         @foreach (var v in Model.Videojuegos)
         {
             <a class="game-card" asp-controller="Videojuego" asp-action="Ficha" asp-route-id="@v.Id" title="@v.Titulo" aria-label="@v.Titulo">
                 <partial name="WikiGames/_Cover" model="v" />
+                <div class="game-card-meta">
+                    <span class="game-card-title">@v.Titulo</span>
+                    <span class="game-card-stats">
+                        <span class="game-card-stat" title="Puntuación media"><span data-icon="favorite"></span>@(v.PuntuacionMedia > 0 ? v.PuntuacionMedia.ToString("0.#") : "—")</span>
+                        <span class="game-card-stat" title="Me gusta"><span data-icon="heart"></span>@v.NumeroMeGusta</span>
+                    </span>
+                </div>
             </a>
         }
     </section>

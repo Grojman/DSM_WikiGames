@@ -82,7 +82,7 @@
                     <div class="thread-meta">
                         <partial name="WikiGames/_Avatar" model="comentario.UsuarioCreadorLabel" /><span>@(comentario.UsuarioCreadorLabel ?? "usuario eliminado")</span>
                         <span aria-hidden="true">·</span>
-                        <time datetime="@comentario.FechaCreacion.ToString("o")">@comentario.FechaCreacion.ToString("dd MMM yyyy HH:mm")</time>
+                        <time datetime="@comentario.FechaCreacion.ToString("o")">@comentario.FechaCreacion.ToString("dd MMM yyyy")</time>
                     </div>
 
                     <div class="comment-actions">

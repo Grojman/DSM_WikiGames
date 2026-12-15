@@ -3,39 +3,64 @@
 
 @{
     Layout = "_WikiGamesLayout";
-    ViewData["Title"] = "Crear";
+    ViewData["Title"] = "Crear cuenta";
 }
 
 <main class="container narrow">
-        <h1 class="page-title">Crear cuenta</h1>
+    <a class="back-link" asp-controller="Home" asp-action="Index"><span data-icon="back"></span>Volver al catálogo</a>
+    <h1 class="page-title">Crear cuenta</h1>
+
     <div class="card form-card">
-    <form asp-action="Register" method="post">
-        <br><br><input asp-for="Name" type="text" placeholder="Usuario" class="field" required>
-        <br><br><input asp-for="Email" type="email" placeholder="Email" class="field" required>
-        <br><br><input asp-for="Password" type="password" placeholder="Contraseña" class="field" id="ps1" required><button type="button" onclick="ver('ps1', 'img1')"><img id="img1" src="iconos/visibility.svg" alt=""></button>
-        <br><br><input asp-for="RolUsuario" type="number" placeholder="Rol" class="field" required step="1" min="1" max="3">
-        <br><br><input type="submit">
-    </form>
+        <form asp-action="Register" method="post">
+            <div asp-validation-summary="ModelOnly" class="validation-summary-errors" role="alert"></div>
+
+            <div class="form-group">
+                <label class="label" asp-for="Name">Nombre de usuario</label>
+                <input asp-for="Name" type="text" placeholder="Tu nombre de usuario" class="field" autocomplete="username" required>
+                <span asp-validation-for="Name" class="field-validation-error"></span>
+            </div>
+
+            <div class="form-group">
+                <label class="label" asp-for="Email">Email</label>
+                <input asp-for="Email" type="email" placeholder="correo@ejemplo.com" class="field" autocomplete="email" required>
+                <span asp-validation-for="Email" class="field-validation-error"></span>
+            </div>
+
+            <div class="form-group">
+                <label class="label" asp-for="Password">Contraseña</label>
+                <div class="password-wrap">
+                    <input asp-for="Password" type="password" placeholder="Contraseña" class="field" id="ps1" autocomplete="new-password" required>
+                    <button type="button" class="icon-btn password-toggle" data-toggle-pass="ps1" title="Mostrar u ocultar contraseña" aria-label="Mostrar u ocultar contraseña"><span data-icon="eye"></span></button>
+                </div>
+                <span asp-validation-for="Password" class="field-validation-error"></span>
+            </div>
+
+            <input asp-for="RolUsuario" type="hidden" value="@((int)WikiGames.Domain.Enums.Rol.Registrado)" />
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Crear cuenta</button>
+            </div>
+        </form>
     </div>
-    </main>
-    <script src="js/common.js"></script>
-    <script src="js/data.js"></script>
-    <script>
-        function ver(id , idimg){
-            let ps = document.getElementById(id);
-            let img = document.getElementById(idimg);
-            if (ps.type == "password") {
-                ps.type = "text";
-                img.src = "iconos/visibility_off.svg"
-            }else{
-                ps.type = "password";
-                img.src = "iconos/visibility.svg"
-            }
-        }
-    </script>
+
+    <div class="auth-footer">
+        <p class="muted">¿Ya tienes cuenta?</p>
+        <a class="btn" asp-controller="Account" asp-action="Login">Iniciar sesión</a>
+    </div>
+</main>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-
-
+    <script>
+        document.querySelectorAll("[data-toggle-pass]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const input = document.getElementById(btn.dataset.togglePass);
+                if (!input) return;
+                const show = input.type === "password";
+                input.type = show ? "text" : "password";
+                const icon = btn.querySelector("[data-icon]");
+                if (icon) icon.innerHTML = show ? UI.ICONS.eyeOff : UI.ICONS.eye;
+            });
+        });
+    </script>
 }
