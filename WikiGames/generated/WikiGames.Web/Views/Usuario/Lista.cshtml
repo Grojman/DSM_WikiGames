@@ -12,6 +12,42 @@
     <div class="center"><span class="admin-badge">Solo administradores</span></div>
     <h1 class="page-title">Usuarios</h1>
 
+    @* Solicitudes para ser administrador (Usuario.solicitaAdmin). Rechazar NO elimina la cuenta. *@
+    @if (Model.Solicitudes.Count > 0)
+    {
+        <section class="card requests-panel" aria-labelledby="solicitudes-title">
+            <h2 id="solicitudes-title" class="requests-title">
+                <span data-icon="users"></span>
+                Solicitudes de administrador
+                <span class="count-badge">@Model.Solicitudes.Count</span>
+            </h2>
+            <p class="hint">Estos usuarios pidieron ser administradores al registrarse. Sus cuentas ya están activas como usuarios normales; rechazar la solicitud no las elimina. Cada usuario recibirá una notificación con la decisión.</p>
+            <ul class="request-list">
+                @foreach (var s in Model.Solicitudes)
+                {
+                    <li class="request-item">
+                        <div class="request-user">
+                            <partial name="WikiGames/_Avatar" model="s.Name" />
+                            <div class="name" title="@s.Name">@s.Name<div class="muted">#@s.Id · @(s.RolUsuario == Rol.Moderador ? "Moderador" : "Normal")</div></div>
+                        </div>
+                        <div class="request-actions">
+                            <form class="inline-form" method="post" asp-controller="Usuario" asp-action="ResolverSolicitudAdmin" asp-route-id="@s.Id" asp-route-aceptar="true" asp-route-q="@Model.Q"
+                                  data-confirm-title="Aceptar solicitud" data-confirm-ok="Hacer administrador" data-confirm-variant="primary" data-confirm-icon="check"
+                                  data-confirm="¿Convertir a «@s.Name» en administrador? Tendrá acceso completo a la gestión del sitio.">
+                                <button type="submit" class="btn btn-sm btn-primary"><span data-icon="check"></span>Aceptar</button>
+                            </form>
+                            <form class="inline-form" method="post" asp-controller="Usuario" asp-action="ResolverSolicitudAdmin" asp-route-id="@s.Id" asp-route-aceptar="false" asp-route-q="@Model.Q"
+                                  data-confirm-title="Rechazar solicitud" data-confirm-ok="Rechazar" data-confirm-icon="x"
+                                  data-confirm="¿Rechazar la solicitud de «@s.Name»? Su cuenta seguirá activa con los permisos que tiene ahora.">
+                                <button type="submit" class="btn btn-sm btn-danger"><span data-icon="x"></span>Rechazar</button>
+                            </form>
+                        </div>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
     <form class="toolbar" method="get" asp-controller="Usuario" asp-action="Lista" role="search">
         <div class="search">
             <span data-icon="search"></span>
@@ -32,7 +68,7 @@
             var fijo = u.RolUsuario == Rol.Administrador || u.Id == Model.AdministradorActualId;
             <article class="card user-card">
                 <partial name="WikiGames/_Avatar" model="u.Name" view-data='new ViewDataDictionary(ViewData) { ["Size"] = "lg" }' />
-                <div class="name" title="@u.Name">@u.Name<div class="muted">#@u.Id</div></div>
+                <div class="name" title="@u.Name">@u.Name<div class="muted">#@u.Id@if (u.SolicitaAdmin) {<span class="pending-tag" title="Ha solicitado ser administrador">Solicita admin</span>}</div></div>
                 <div class="stat s-games"><b>@nj</b><small>@(nj == 1 ? "juego" : "juegos")</small></div>
                 <div class="stat s-reports @(nd > 0 ? "alert" : "")" title="Denuncias en las que es el usuario denunciado"><b>@nd</b><small>@(nd == 1 ? "denuncia" : "denuncias")</small></div>
                 @if (fijo)

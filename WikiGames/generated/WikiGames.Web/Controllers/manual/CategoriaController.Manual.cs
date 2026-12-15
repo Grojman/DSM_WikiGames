@@ -7,6 +7,7 @@ using WikiGames.Application.Services;
 using WikiGames.Web.Assemblers;
 
 using WikiGames.Domain.Enums;
+using WikiGames.Web.Utils.Paginas;
 /*PROTECTED REGION END*/
 
 namespace WikiGames.Web.Controllers;
@@ -29,7 +30,7 @@ public partial class CategoriaController
 
         if (!ModelState.IsValid) return BadRequest(ModelState);
         await using var unitOfWork = _useCaseUnitOfWorkFactory.Create();
-        var useCase = new WikiGames.Application.UseCases.Categoria.CategoriaUseCase(unitOfWork);
+        var useCase = new WikiGames.Application.UseCases.Categoria.CategoriaUseCase(unitOfWork, HttpContext.UnitOfWorkUtils());
         var result = await useCase.CrearSubcategoriaAsync(p_padre_oid, p_name);
         return Ok(result);
     /*PROTECTED REGION END*/

@@ -18,6 +18,9 @@
     <property name="RolUsuario" type="WikiGames.Domain.Enums.Rol, WikiGames.Domain">
       <column name="rolUsuario" not-null="true"/>
     </property>
+    <property name="SolicitaAdmin" type="Boolean">
+      <column name="solicitaAdmin" not-null="true" default="0"/>
+    </property>
     <bag name="ContenidoGenerado" inverse="true">
       <key>
         <column name="FK_Usuario_usuarioCreador"/>

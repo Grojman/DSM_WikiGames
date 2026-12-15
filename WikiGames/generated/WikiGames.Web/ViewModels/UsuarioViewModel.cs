@@ -38,6 +38,11 @@ public sealed class UsuarioViewModel : IValidatableObject
     public int NumeroVideojuegos { get; set; }
     [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
     public int NumeroDenunciasRecibidas { get; set; }
+
+    // Registro: el usuario pide ser administrador. La cuenta se crea igualmente como usuario
+    // normal y la solicitud queda pendiente hasta que un administrador la acepte o la rechace.
+    [System.ComponentModel.DataAnnotations.Display(Name = "Solicitar ser administrador")]
+    public bool SolicitaAdmin { get; set; }
     private IEnumerable<ValidationResult> ValidateAdditional(ValidationContext validationContext)
     {
         yield break;

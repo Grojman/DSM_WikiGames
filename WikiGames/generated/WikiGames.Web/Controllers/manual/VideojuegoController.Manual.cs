@@ -35,7 +35,7 @@ public partial class VideojuegoController
 
         if (!ModelState.IsValid) return BadRequest(ModelState);
         await using var unitOfWork = _useCaseUnitOfWorkFactory.Create();
-        var useCase = new WikiGames.Application.UseCases.Videojuego.VideojuegoUseCase(unitOfWork);
+        var useCase = new WikiGames.Application.UseCases.Videojuego.VideojuegoUseCase(unitOfWork, HttpContext.UnitOfWorkUtils());
         await useCase.AprobarVideojuegoAsync(p_oid);
         return NoContent();
     /*PROTECTED REGION END*/
@@ -51,7 +51,7 @@ public partial class VideojuegoController
 
         if (!ModelState.IsValid) return BadRequest(ModelState);
         await using var unitOfWork = _useCaseUnitOfWorkFactory.Create();
-        var useCase = new WikiGames.Application.UseCases.Videojuego.VideojuegoUseCase(unitOfWork);
+        var useCase = new WikiGames.Application.UseCases.Videojuego.VideojuegoUseCase(unitOfWork, HttpContext.UnitOfWorkUtils());
         await useCase.RechazarVideojuegoAsync(p_oid, p_motivo, p_gestor_oid);
         return NoContent();
     /*PROTECTED REGION END*/
@@ -67,7 +67,7 @@ public partial class VideojuegoController
 
         if (!ModelState.IsValid) return BadRequest(ModelState);
         await using var unitOfWork = _useCaseUnitOfWorkFactory.Create();
-        var useCase = new WikiGames.Application.UseCases.Contenido.ContenidoUseCase(unitOfWork);
+        var useCase = new WikiGames.Application.UseCases.Contenido.ContenidoUseCase(unitOfWork, HttpContext.UnitOfWorkUtils());
         await useCase.DarMeGustaAsync(p_oid, p_user);
         return NoContent();
     /*PROTECTED REGION END*/
@@ -144,7 +144,7 @@ public partial class VideojuegoController
 
         try
         {
-            var useCase = new WikiGames.Application.UseCases.Valoracion.ValoracionUseCase(unitOfWork);
+            var useCase = new WikiGames.Application.UseCases.Valoracion.ValoracionUseCase(unitOfWork, HttpContext.UnitOfWorkUtils());
             await useCase.NewAsync(nueva.Texto.Trim(), nueva.Estrellas * 2f, usuarioId.Value, id);
         }
         catch (ModelException error)
@@ -181,7 +181,7 @@ public partial class VideojuegoController
         var puntuacion = estrellas == WikiGamesPaginas.Estrellas(valoracion.Puntuacion) ? valoracion.Puntuacion : estrellas * 2f;
         try
         {
-            var useCase = new WikiGames.Application.UseCases.Valoracion.ValoracionUseCase(unitOfWork);
+            var useCase = new WikiGames.Application.UseCases.Valoracion.ValoracionUseCase(unitOfWork, HttpContext.UnitOfWorkUtils());
             await useCase.EditarValoracionAsync(valoracionId, usuarioId.Value, texto, puntuacion);
             TempData["Toast"] = "Comentario actualizado";
         }
@@ -234,7 +234,7 @@ public partial class VideojuegoController
         Videojuego entity;
         try
         {
-            var useCase = new WikiGames.Application.UseCases.Videojuego.VideojuegoUseCase(unitOfWork);
+            var useCase = new WikiGames.Application.UseCases.Videojuego.VideojuegoUseCase(unitOfWork, HttpContext.UnitOfWorkUtils());
             entity = await useCase.NewCustomizedAsync(model.Texto?.Trim() ?? string.Empty, model.Titulo.Trim(),
                 model.Enlace?.Trim() ?? string.Empty, string.Empty, usuarioId.Value);
         }
@@ -350,7 +350,7 @@ public partial class VideojuegoController
             }
             else
             {
-                var useCase = new WikiGames.Application.UseCases.Contenido.ContenidoUseCase(unitOfWork);
+                var useCase = new WikiGames.Application.UseCases.Contenido.ContenidoUseCase(unitOfWork, HttpContext.UnitOfWorkUtils());
                 await useCase.DarMeGustaAsync(id, usuarioId.Value);
                 TempData["Toast"] = "Has dado Me gusta a este videojuego";
             }
@@ -374,7 +374,7 @@ public partial class VideojuegoController
 
         await using var unitOfWork = _formUnitOfWorkFactory.Create();
         var favoritos = (await new VideojuegoService(unitOfWork).FindFavoritosAsync(usuarioId.Value))
-            .Select(VideojuegoAssembler.ToViewModel)
+            .Select(VideojuegoAssembler.ToViewModelConCategorias)
             .ToList();
         return View(favoritos);
     }
@@ -393,7 +393,7 @@ public partial class VideojuegoController
 
         try
         {
-            var useCase = new WikiGames.Application.UseCases.Contenido.ContenidoUseCase(unitOfWork);
+            var useCase = new WikiGames.Application.UseCases.Contenido.ContenidoUseCase(unitOfWork, HttpContext.UnitOfWorkUtils());
             TempData["Toast"] = await useCase.AlternarFavoritoAsync(id, usuarioId.Value)
                 ? "Añadido a favoritos"
                 : "Eliminado de favoritos";
@@ -427,7 +427,7 @@ public partial class VideojuegoController
 
         try
         {
-            var denunciaUseCase = new WikiGames.Application.UseCases.Denuncia.DenunciaUseCase(unitOfWork);
+            var denunciaUseCase = new WikiGames.Application.UseCases.Denuncia.DenunciaUseCase(unitOfWork, HttpContext.UnitOfWorkUtils());
             var denuncia = await denunciaUseCase.NewCustomizedAsync(usuarioId.Value);
 
             await unitOfWork.BeginTransactionAsync("MVC.Videojuego.Denunciar.Asociar");
@@ -559,7 +559,7 @@ public partial class VideojuegoController
         var imagen = entity.Imagen;
         try
         {
-            var useCase = new WikiGames.Application.UseCases.Videojuego.VideojuegoUseCase(unitOfWork);
+            var useCase = new WikiGames.Application.UseCases.Videojuego.VideojuegoUseCase(unitOfWork, HttpContext.UnitOfWorkUtils());
             await useCase.EliminarFichaAsync(id, usuarioId.Value);
         }
         catch (ModelException error)
@@ -626,7 +626,7 @@ public partial class VideojuegoController
 
         try
         {
-            var useCase = new WikiGames.Application.UseCases.Videojuego.VideojuegoUseCase(unitOfWork);
+            var useCase = new WikiGames.Application.UseCases.Videojuego.VideojuegoUseCase(unitOfWork, HttpContext.UnitOfWorkUtils());
             await useCase.AprobarVideojuegoAsync(id);
             TempData["Toast"] = $"«{titulo}» aprobado y publicado";
         }
@@ -665,7 +665,7 @@ public partial class VideojuegoController
 
         try
         {
-            var useCase = new WikiGames.Application.UseCases.Videojuego.VideojuegoUseCase(unitOfWork);
+            var useCase = new WikiGames.Application.UseCases.Videojuego.VideojuegoUseCase(unitOfWork, HttpContext.UnitOfWorkUtils());
             await useCase.RechazarVideojuegoAsync(id, motivo.Trim(), gestorId.Value);
             TempData["Toast"] = $"«{titulo}» rechazado";
         }

@@ -155,6 +155,11 @@ public sealed partial class UsuarioService : ServiceEntity<Usuario>
         return await _repository.FindByTipoUsuarioAsync(p_rol);
     }
 
+    public async Task<IReadOnlyList<Usuario>> FindSolicitudesAdministradorAsync()
+    {
+        return await _repository.FindSolicitudesAdministradorAsync();
+    }
+
     public async Task<string?> LoginAsync(int p_oid, string p_password)
     {
         try

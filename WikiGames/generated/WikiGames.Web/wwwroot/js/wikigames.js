@@ -110,13 +110,153 @@
     });
   }
 
-  window.UI = { ICONS, STAR, esc, toast, paintIcons, readJson, confirm: confirmModal };
+  /** Texto sin tildes y en minúsculas, para buscar "accion" y encontrar "Acción". */
+  const plain = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+
+  /**
+   * <select data-searchable>: lo convierte en un combo con buscador (patrón ARIA combobox).
+   * - Al abrirlo se ven TODAS las opciones (las subcategorías, indentadas bajo su padre).
+   * - Al escribir se filtran (sin distinguir tildes ni mayúsculas) y se indica la categoría padre.
+   * - Teclado: ↑/↓ recorren, Enter elige, Esc cierra y restaura.
+   * El <select> original se conserva (oculto) para enviar el formulario y disparar "change",
+   * así que data-autosubmit sigue funcionando igual.
+   */
+  function searchableSelect(select) {
+    if (select.dataset.searchableReady) return;
+    select.dataset.searchableReady = "1";
+    const uid = select.id || `combo-${Math.random().toString(36).slice(2, 8)}`;
+
+    const options = [...select.options].map((o) => ({
+      value: o.value,
+      label: o.text.trim(),
+      level: Number(o.dataset.level || 0),
+      parent: o.dataset.parent || "",
+      key: plain(o.text),
+    }));
+
+    const wrap = document.createElement("div");
+    wrap.className = "combo";
+    wrap.innerHTML = `
+      <input type="text" class="field combo-input" role="combobox" autocomplete="off" spellcheck="false"
+             aria-autocomplete="list" aria-expanded="false" aria-controls="${uid}-list">
+      <button type="button" class="combo-toggle" tabindex="-1" aria-label="Mostrar todas las opciones">${icon('<path d="M6 9l6 6 6-6"/>')}</button>
+      <ul class="combo-list" id="${uid}-list" role="listbox" hidden></ul>`;
+    select.parentNode.insertBefore(wrap, select);
+    wrap.appendChild(select);
+    select.hidden = true;
+    select.tabIndex = -1;
+
+    const input = wrap.querySelector(".combo-input");
+    const list = wrap.querySelector(".combo-list");
+    const toggle = wrap.querySelector(".combo-toggle");
+    input.placeholder = select.dataset.placeholder || "Buscar…";
+    input.setAttribute("aria-label", select.getAttribute("aria-label") || "Buscar opción");
+
+    let visible = [];
+    let active = -1;
+    const current = () => options.find((o) => o.value === select.value) || options[0];
+    const restore = () => (input.value = current() ? current().label : "");
+
+    function render(filter) {
+      const q = plain(filter);
+      visible = q ? options.filter((o) => o.value !== "" && o.key.includes(q)) : options;
+      list.innerHTML = visible.length
+        ? visible.map((o, i) => {
+            const selected = o.value === select.value;
+            const name = q ? highlight(o.label, q) : esc(o.label);
+            const parent = q && o.parent ? `<small>en ${esc(o.parent)}</small>` : "";
+            return `<li id="${uid}-opt-${i}" role="option" class="combo-option${selected ? " selected" : ""}"
+                        aria-selected="${selected}" data-i="${i}" style="--lvl:${q ? 0 : o.level}">
+                      <span>${name}</span>${parent}</li>`;
+          }).join("")
+        : `<li class="combo-empty" role="presentation">Ninguna categoría coincide con «${esc(filter.trim())}»</li>`;
+      setActive(q ? 0 : visible.findIndex((o) => o.value === select.value));
+    }
+
+    function highlight(label, q) {
+      const i = plain(label).indexOf(q);
+      if (i < 0) return esc(label);
+      return esc(label.slice(0, i)) + "<mark>" + esc(label.slice(i, i + q.length)) + "</mark>" + esc(label.slice(i + q.length));
+    }
+
+    function setActive(i) {
+      active = visible.length ? Math.max(0, Math.min(i, visible.length - 1)) : -1;
+      list.querySelectorAll(".combo-option").forEach((li, idx) => li.classList.toggle("focus", idx === active));
+      const li = active >= 0 ? list.querySelector(`[data-i="${active}"]`) : null;
+      if (li) { input.setAttribute("aria-activedescendant", li.id); li.scrollIntoView({ block: "nearest" }); }
+      else input.removeAttribute("aria-activedescendant");
+    }
+
+    function open(filter = "") {
+      render(filter);
+      list.hidden = false;
+      wrap.classList.add("open");
+      input.setAttribute("aria-expanded", "true");
+    }
+
+    function close() {
+      list.hidden = true;
+      wrap.classList.remove("open");
+      input.setAttribute("aria-expanded", "false");
+      input.removeAttribute("aria-activedescendant");
+    }
+
+    function choose(option) {
+      close();
+      if (!option) return restore();
+      input.value = option.label;
+      if (select.value !== option.value) {
+        select.value = option.value;
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    }
+
+    restore();
+    input.addEventListener("focus", () => { open(); input.select(); });
+    input.addEventListener("click", () => { if (list.hidden) open(); });
+    input.addEventListener("input", () => open(input.value));
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (list.hidden) return open();
+        setActive(active + (e.key === "ArrowDown" ? 1 : -1));
+      } else if (e.key === "Enter") {
+        if (list.hidden) return;              // Enter con el combo cerrado envía el formulario
+        e.preventDefault();
+        choose(visible[active]);
+      } else if (e.key === "Escape") {
+        if (!list.hidden) { e.preventDefault(); close(); restore(); }
+      } else if (e.key === "Tab") {
+        close(); restore();
+      }
+    });
+    // mousedown + preventDefault: el input no pierde el foco antes de elegir la opción.
+    list.addEventListener("mousedown", (e) => e.preventDefault());
+    list.addEventListener("click", (e) => {
+      // Dentro de un <label>, el clic se reenviaría al input y volvería a abrir la lista.
+      e.preventDefault();
+      const li = e.target.closest(".combo-option");
+      if (li) choose(visible[Number(li.dataset.i)]);
+    });
+    toggle.addEventListener("mousedown", (e) => e.preventDefault());
+    toggle.addEventListener("click", () => {
+      if (list.hidden) { input.focus(); open(); } else { close(); restore(); }
+    });
+    wrap.addEventListener("focusout", (e) => {
+      if (!wrap.contains(e.relatedTarget)) { close(); restore(); }
+    });
+  }
+
+  window.UI = { ICONS, STAR, esc, toast, paintIcons, readJson, confirm: confirmModal, searchableSelect };
 
   document.addEventListener("DOMContentLoaded", () => {
     paintIcons();
 
     // Aviso enviado por el servidor tras un POST (TempData["Toast"]).
     if (document.body.dataset.toast) toast(document.body.dataset.toast);
+
+    // <select data-searchable>: combo con buscador (filtros de categoría).
+    document.querySelectorAll("select[data-searchable]").forEach(searchableSelect);
 
     // <select data-autosubmit>: envía su formulario al cambiar (filtros, rol, estado…).
     document.querySelectorAll("[data-autosubmit]").forEach((el) =>

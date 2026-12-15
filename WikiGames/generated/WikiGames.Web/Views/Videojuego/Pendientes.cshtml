@@ -50,7 +50,7 @@
                             @foreach (var c in v.Categorias)
                             {
                                 <span aria-hidden="true">·</span>
-                                <span class="chip cat-chip"><span class="cat-chip-name">@c.Name</span></span>
+                                <partial name="WikiGames/_CategoriaChip" model="c" />
                             }
                         </div>
                     </div>

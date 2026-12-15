@@ -165,4 +165,20 @@ public sealed class VideojuegoRepository : RepositoryBase<Videojuego>, IVideojue
             throw new DataException("Error executing ReadFilter Videojuego.findPopulares.", ex);
         }
     }
+
+    public async Task<IReadOnlyList<Videojuego>> FindByFechaEntreAsync(DateTime p_desde, DateTime p_hasta)
+    {
+        try
+        {
+            using var context = OpenSession();
+            return await context.Session.Query<Videojuego>()
+                .Where(entity => entity.FechaCreacion >= p_desde && entity.FechaCreacion < p_hasta)
+                .ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger?.LogError(ex, "Error executing ReadFilter Videojuego.findByFechaEntre.");
+            throw new DataException("Error executing ReadFilter Videojuego.findByFechaEntre.", ex);
+        }
+    }
 }

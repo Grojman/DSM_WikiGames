@@ -6,26 +6,19 @@
     ViewData["Title"] = "Inicio";
     ViewData["Page"] = "home";
     var total = Model.Videojuegos.Count;
-    var hayFiltros = !string.IsNullOrWhiteSpace(Model.Q) || Model.Fecha.HasValue || Model.Categoria.HasValue;
+    var hayFiltros = Model.HayFiltros;
+    var modo = Model.FechaModo;
+    var anioActual = DateTime.Today.Year;
+    var es = new System.Globalization.CultureInfo("es-ES");
+    string NombreMes(int m) => es.TextInfo.ToTitleCase(es.DateTimeFormat.GetMonthName(m));
 }
 
 <main class="container">
-    <form class="toolbar" method="get" asp-controller="Home" asp-action="Index" role="search" aria-label="Buscar y filtrar">
+    <form class="toolbar" method="get" asp-controller="Home" asp-action="Index" role="search" aria-label="Buscar y filtrar" data-home-filters>
         <div class="toolbar-row">
             <div class="search">
                 <span data-icon="search"></span>
                 <input id="q" name="q" value="@Model.Q" class="field" type="search" placeholder="Buscar videojuegos…" aria-label="Buscar videojuegos" autocomplete="off">
-            </div>
-            <div class="search search-date">
-                <span data-icon="calendar"></span>
-                <input id="fecha"
-                       name="fecha"
-                       value="@Model.Fecha?.ToString("yyyy-MM-dd")"
-                       class="field"
-                       type="date"
-                       data-autosubmit
-                       title="Filtrar por fecha exacta de publicación"
-                       aria-label="Buscar videojuegos por fecha">
             </div>
             <div class="toolbar-btns">
                 <button type="submit" class="btn btn-primary">Buscar</button>
@@ -44,15 +37,57 @@
                 </select>
             </label>
             <label>Categoría
-                <select id="categoria" name="categoria" class="field" data-autosubmit>
+                @* data-searchable: wikigames.js lo convierte en un combo con buscador (sigue mostrando todas las opciones). *@
+                <select id="categoria" name="categoria" class="field" data-autosubmit data-searchable
+                        data-placeholder="Escribe para buscar una categoría…" aria-label="Categoría">
                     <option value="">Todas las categorías</option>
                     @foreach (var c in Model.Categorias)
                     {
                         @* Las hijas se muestran indentadas bajo su padre. *@
-                        <option value="@c.Id" selected="@(Model.Categoria == c.Id)">@(new string(' ', c.Nivel * 3))@c.Name</option>
+                        <option value="@c.Id" selected="@(Model.Categoria == c.Id)" data-level="@c.Nivel" data-parent="@c.PadreName">@(new string(' ', c.Nivel * 3))@c.Name</option>
                     }
                 </select>
             </label>
+
+            @* Fecha de publicación: un año, un mes, un día o un rango entre dos fechas (ambas incluidas). *@
+            <fieldset class="date-filter" data-date-filter>
+                <legend>Fecha de publicación</legend>
+                <div class="date-filter-row">
+                    <select name="fechaModo" class="field date-mode" aria-label="Tipo de filtro por fecha" data-date-mode>
+                        <option value="" selected="@(modo == "")">Cualquier fecha</option>
+                        <option value="@InicioViewModel.FechaAnio" selected="@(modo == InicioViewModel.FechaAnio)">Un año</option>
+                        <option value="@InicioViewModel.FechaMes" selected="@(modo == InicioViewModel.FechaMes)">Un mes</option>
+                        <option value="@InicioViewModel.FechaDia" selected="@(modo == InicioViewModel.FechaDia)">Un día</option>
+                        <option value="@InicioViewModel.FechaRango" selected="@(modo == InicioViewModel.FechaRango)">Entre dos fechas</option>
+                    </select>
+
+                    @* Cada grupo declara en qué modalidades se muestra; los ocultos se desactivan y no se envían. *@
+                    <span class="date-part" data-modes="mes" hidden="@(modo != InicioViewModel.FechaMes)">
+                        <select name="mes" class="field" aria-label="Mes" disabled="@(modo != InicioViewModel.FechaMes)">
+                            @for (var m = 1; m <= 12; m++)
+                            {
+                                <option value="@m" selected="@((Model.Mes ?? DateTime.Today.Month) == m)">@NombreMes(m)</option>
+                            }
+                        </select>
+                    </span>
+                    <span class="date-part date-part-year" data-modes="anio mes" hidden="@(modo is not (InicioViewModel.FechaAnio or InicioViewModel.FechaMes))">
+                        <input name="anio" class="field" type="number" inputmode="numeric" min="1970" max="@(anioActual + 1)" step="1"
+                               value="@(Model.Anio ?? anioActual)" aria-label="Año" placeholder="Año"
+                               disabled="@(modo is not (InicioViewModel.FechaAnio or InicioViewModel.FechaMes))">
+                    </span>
+                    <span class="date-part" data-modes="dia" hidden="@(modo != InicioViewModel.FechaDia)">
+                        <input name="fecha" class="field" type="date" value="@Model.Fecha?.ToString("yyyy-MM-dd")" aria-label="Día de publicación"
+                               disabled="@(modo != InicioViewModel.FechaDia)">
+                    </span>
+                    <span class="date-part date-part-range" data-modes="rango" hidden="@(modo != InicioViewModel.FechaRango)">
+                        <input name="desde" class="field" type="date" value="@Model.Desde?.ToString("yyyy-MM-dd")" aria-label="Desde (incluido)" title="Desde (incluido)"
+                               max="@Model.Hasta?.ToString("yyyy-MM-dd")" disabled="@(modo != InicioViewModel.FechaRango)">
+                        <span class="muted" aria-hidden="true">–</span>
+                        <input name="hasta" class="field" type="date" value="@Model.Hasta?.ToString("yyyy-MM-dd")" aria-label="Hasta (incluido)" title="Hasta (incluido)"
+                               min="@Model.Desde?.ToString("yyyy-MM-dd")" disabled="@(modo != InicioViewModel.FechaRango)">
+                    </span>
+                </div>
+            </fieldset>
         </div>
     </form>
 
@@ -70,16 +105,56 @@
         }
         @foreach (var v in Model.Videojuegos)
         {
-            <a class="game-card" asp-controller="Videojuego" asp-action="Ficha" asp-route-id="@v.Id" title="@v.Titulo" aria-label="@v.Titulo">
-                <partial name="WikiGames/_Cover" model="v" />
-                <div class="game-card-meta">
-                    <span class="game-card-title">@v.Titulo</span>
-                    <span class="game-card-stats">
-                        <span class="game-card-stat" title="Puntuación media"><span data-icon="favorite"></span>@(v.PuntuacionMedia > 0 ? v.PuntuacionMedia.ToString("0.#") : "—")</span>
-                        <span class="game-card-stat" title="Me gusta"><span data-icon="heart"></span>@v.NumeroMeGusta</span>
-                    </span>
-                </div>
-            </a>
+            <partial name="WikiGames/_GameCard" model="v" />
         }
     </section>
 </main>
+
+@section Scripts {
+    <script>
+        // Filtro por fecha: muestra solo los campos de la modalidad elegida y envía el formulario
+        // en cuanto la modalidad tiene todos sus datos (un rango basta con uno de sus extremos).
+        document.addEventListener("DOMContentLoaded", () => {
+            const box = document.querySelector("[data-date-filter]");
+            if (!box) return;
+            const form = box.closest("form");
+            const mode = box.querySelector("[data-date-mode]");
+            const parts = [...box.querySelectorAll("[data-modes]")];
+            const field = (name) => box.querySelector(`[name="${name}"]`);
+
+            const completo = () => {
+                switch (mode.value) {
+                    case "": return true;
+                    case "anio": return field("anio").checkValidity() && field("anio").value !== "";
+                    case "mes": return field("anio").checkValidity() && field("anio").value !== "";
+                    case "dia": return field("fecha").value !== "";
+                    case "rango": return field("desde").value !== "" || field("hasta").value !== "";
+                }
+                return false;
+            };
+            const enviar = () => { if (completo()) form.requestSubmit(); };
+
+            const pintar = () => {
+                parts.forEach((p) => {
+                    const visible = p.dataset.modes.split(" ").includes(mode.value);
+                    p.hidden = !visible;
+                    p.querySelectorAll("input, select").forEach((el) => (el.disabled = !visible));
+                });
+            };
+
+            mode.addEventListener("change", () => {
+                pintar();
+                const primero = parts.find((p) => !p.hidden)?.querySelector("input, select");
+                if (primero) primero.focus();
+                enviar();
+            });
+            parts.forEach((p) => p.querySelectorAll("input, select").forEach((el) => el.addEventListener("change", enviar)));
+
+            // Rango: cada extremo limita al otro para que no se puedan invertir desde el calendario.
+            const desde = field("desde"), hasta = field("hasta");
+            desde.addEventListener("change", () => (hasta.min = desde.value));
+            hasta.addEventListener("change", () => (desde.max = hasta.value));
+            pintar();
+        });
+    </script>
+}

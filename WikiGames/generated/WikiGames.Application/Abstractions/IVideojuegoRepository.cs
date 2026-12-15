@@ -10,4 +10,5 @@ public interface IVideojuegoRepository : IRepository<Videojuego>
     Task<IReadOnlyList<Videojuego>> FindAntiguosAsync();
     Task<IReadOnlyList<Videojuego>> FindByMeGustaAsync();
     Task<IReadOnlyList<Videojuego>> FindPopularesAsync();
+    Task<IReadOnlyList<Videojuego>> FindByFechaEntreAsync(DateTime p_desde, DateTime p_hasta);
 }

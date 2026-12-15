@@ -17,16 +17,7 @@
         }
         @foreach (var v in Model)
         {
-            <a class="game-card" asp-controller="Videojuego" asp-action="Ficha" asp-route-id="@v.Id" title="@v.Titulo" aria-label="@v.Titulo">
-                <partial name="WikiGames/_Cover" model="v" />
-                <div class="game-card-meta">
-                    <span class="game-card-title">@v.Titulo</span>
-                    <span class="game-card-stats">
-                        <span class="game-card-stat" title="Puntuación media"><span data-icon="favorite"></span>@(v.PuntuacionMedia > 0 ? v.PuntuacionMedia.ToString("0.#") : "—")</span>
-                        <span class="game-card-stat" title="Me gusta"><span data-icon="heart"></span>@v.NumeroMeGusta</span>
-                    </span>
-                </div>
-            </a>
+            <partial name="WikiGames/_GameCard" model="v" />
         }
     </section>
 </main>

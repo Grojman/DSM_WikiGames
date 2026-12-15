@@ -34,7 +34,7 @@ public partial class ContenidoController
 
         if (!ModelState.IsValid) return BadRequest(ModelState);
         await using var unitOfWork = _useCaseUnitOfWorkFactory.Create();
-        var useCase = new WikiGames.Application.UseCases.Contenido.ContenidoUseCase(unitOfWork);
+        var useCase = new WikiGames.Application.UseCases.Contenido.ContenidoUseCase(unitOfWork, HttpContext.UnitOfWorkUtils());
         await useCase.DarMeGustaAsync(p_oid, p_user);
         return NoContent();
     /*PROTECTED REGION END*/
@@ -192,7 +192,7 @@ public partial class ContenidoController
         await using var unitOfWork = _useCaseUnitOfWorkFactory.Create();
         try
         {
-            var useCase = new WikiGames.Application.UseCases.Contenido.ContenidoUseCase(unitOfWork);
+            var useCase = new WikiGames.Application.UseCases.Contenido.ContenidoUseCase(unitOfWork, HttpContext.UnitOfWorkUtils());
             await useCase.EliminarPublicacionAsync(id, usuarioId.Value);
             TempData["Toast"] = "Contenido eliminado";
         }

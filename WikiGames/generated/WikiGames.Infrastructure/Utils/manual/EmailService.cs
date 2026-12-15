@@ -27,6 +27,12 @@ public sealed class EmailService : IEmailService
             return false;
         }
 
+        if (!_settings.Enabled)
+        {
+            _logger?.LogInformation("SMTP desactivado (configura la sección Smtp): no se envía el correo a {Recipient}.", recipientEmail);
+            return false;
+        }
+
         try
         {
             using var message = new MailMessage
@@ -42,6 +48,7 @@ public sealed class EmailService : IEmailService
             {
                 EnableSsl = _settings.EnableSsl,
                 Credentials = new NetworkCredential(_settings.User, _settings.Password),
+                Timeout = _settings.TimeoutMs,
             };
 
             await client.SendMailAsync(message);

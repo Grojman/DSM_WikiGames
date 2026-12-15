@@ -47,6 +47,14 @@ public partial class UsuarioController
 
         var filtro = q?.Trim();
         var es = StringComparer.Create(new System.Globalization.CultureInfo("es-ES"), true);
+        WikiGames.Web.ViewModels.UsuarioViewModel ToVm(Usuario u)
+        {
+            var vm = UsuarioAssembler.ToViewModel(u);
+            vm.NumeroVideojuegos = juegosPorUsuario.GetValueOrDefault(u.Id);
+            vm.NumeroDenunciasRecibidas = denunciasPorUsuario.GetValueOrDefault(u.Id);
+            vm.SolicitaAdmin = u.SolicitaAdmin;
+            return vm;
+        }
         var model = new ListaUsuariosViewModel
         {
             Q = filtro,
@@ -54,13 +62,12 @@ public partial class UsuarioController
             Usuarios = usuarios
                 .Where(u => string.IsNullOrEmpty(filtro) || u.Name.Contains(filtro, StringComparison.CurrentCultureIgnoreCase))
                 .OrderBy(u => u.Name, es)
-                .Select(u =>
-                {
-                    var vm = UsuarioAssembler.ToViewModel(u);
-                    vm.NumeroVideojuegos = juegosPorUsuario.GetValueOrDefault(u.Id);
-                    vm.NumeroDenunciasRecibidas = denunciasPorUsuario.GetValueOrDefault(u.Id);
-                    return vm;
-                })
+                .Select(ToVm)
+                .ToList(),
+            // ReadFilter Usuario.findSolicitudesAdministrador
+            Solicitudes = (await new UsuarioService(unitOfWork).FindSolicitudesAdministradorAsync())
+                .OrderBy(u => u.Name, es)
+                .Select(ToVm)
                 .ToList(),
         };
         return View(model);
@@ -80,7 +87,7 @@ public partial class UsuarioController
         try
         {
             // Las reglas (no se modifica a un administrador; solo Registrado <-> Moderador) están en el caso de uso.
-            var useCase = new global::WikiGames.Application.UseCases.Usuario.UsuarioUseCase(unitOfWork);
+            var useCase = new global::WikiGames.Application.UseCases.Usuario.UsuarioUseCase(unitOfWork, HttpContext.UnitOfWorkUtils());
             await useCase.ActualizarRolAsync(id, rol);
         }
         catch (ModelException error)
@@ -91,6 +98,39 @@ public partial class UsuarioController
         }
 
         TempData["Toast"] = $"{nombre} ahora es {(rol == Rol.Moderador ? "moderador" : "usuario normal")}";
+        return RedirectToAction(nameof(Lista), new { q });
+    }
+
+    /// <summary>
+    /// Acepta (el usuario pasa a Administrador) o rechaza (conserva su cuenta y su rol) una solicitud
+    /// para ser administrador (UsuarioUseCase.resolverSolicitudAdministrador). El solicitante recibe una notificación.
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = UserRoles.Administrador)]
+    public async Task<IActionResult> ResolverSolicitudAdmin(int id, bool aceptar, string? q)
+    {
+        var adminId = WikiGamesPaginas.UsuarioActualId(User);
+        if (adminId is null) return Challenge();
+
+        await using var unitOfWork = _useCaseUnitOfWorkFactory.Create();
+        var entity = await unitOfWork.UsuarioRepository.ReadAsync(id);
+        if (entity is null) return NotFound();
+        var nombre = entity.Name;
+
+        try
+        {
+            var useCase = new global::WikiGames.Application.UseCases.Usuario.UsuarioUseCase(unitOfWork, HttpContext.UnitOfWorkUtils());
+            await useCase.ResolverSolicitudAdministradorAsync(id, adminId.Value, aceptar);
+        }
+        catch (ModelException error)
+        {
+            _logger.LogWarning(error, "Could not resolve the admin request of Usuario {Id}.", id);
+            TempData["Toast"] = error.InnerException is ModelException regla ? regla.Message : $"No se ha podido resolver la solicitud de {nombre}";
+            return RedirectToAction(nameof(Lista), new { q });
+        }
+
+        TempData["Toast"] = aceptar ? $"{nombre} ahora es administrador" : $"Solicitud de {nombre} rechazada";
         return RedirectToAction(nameof(Lista), new { q });
     }
 
@@ -112,7 +152,7 @@ public partial class UsuarioController
 
         try
         {
-            var useCase = new global::WikiGames.Application.UseCases.Usuario.UsuarioUseCase(unitOfWork);
+            var useCase = new global::WikiGames.Application.UseCases.Usuario.UsuarioUseCase(unitOfWork, HttpContext.UnitOfWorkUtils());
             await useCase.DestroyAsync(id);
         }
         catch (ModelException error)

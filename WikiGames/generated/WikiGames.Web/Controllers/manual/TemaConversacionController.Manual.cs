@@ -32,7 +32,7 @@ public partial class TemaConversacionController
 
         if (!ModelState.IsValid) return BadRequest(ModelState);
         await using var unitOfWork = _useCaseUnitOfWorkFactory.Create();
-        var useCase = new WikiGames.Application.UseCases.Contenido.ContenidoUseCase(unitOfWork);
+        var useCase = new WikiGames.Application.UseCases.Contenido.ContenidoUseCase(unitOfWork, HttpContext.UnitOfWorkUtils());
         await useCase.DarMeGustaAsync(p_oid, p_user);
         return NoContent();
     /*PROTECTED REGION END*/
@@ -168,7 +168,7 @@ public partial class TemaConversacionController
         try
         {
             // Enlaza la respuesta con su comentario padre y notifica al autor del comentario.
-            var useCase = new WikiGames.Application.UseCases.Comentario.ComentarioUseCase(unitOfWork);
+            var useCase = new WikiGames.Application.UseCases.Comentario.ComentarioUseCase(unitOfWork, HttpContext.UnitOfWorkUtils());
             await useCase.AddRespuestaTransactionAsync(comentarioId, new[] { respuesta.Id });
         }
         catch (ModelException error)
@@ -238,7 +238,7 @@ public partial class TemaConversacionController
             }
             else
             {
-                var useCase = new WikiGames.Application.UseCases.Contenido.ContenidoUseCase(unitOfWork);
+                var useCase = new WikiGames.Application.UseCases.Contenido.ContenidoUseCase(unitOfWork, HttpContext.UnitOfWorkUtils());
                 await useCase.DarMeGustaAsync(comentarioId, usuarioId.Value);
             }
         }

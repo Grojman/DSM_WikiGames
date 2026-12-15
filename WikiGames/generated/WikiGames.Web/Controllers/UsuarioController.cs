@@ -9,6 +9,7 @@ using WikiGames.Web.Utils.Security;
 
 using WikiGames.Domain.Enums;
 using WikiGames.Web.Models.Usuarios;
+using WikiGames.Web.Utils.Paginas;
 /*PROTECTED REGION END*/
 
 namespace WikiGames.Web.Controllers;
@@ -55,7 +56,7 @@ public partial class UsuarioController : Controller
         if (!ModelState.IsValid) return View(model);
         Usuario createdUser;
         await using var unitOfWork = _useCaseUnitOfWorkFactory.Create();
-        var useCase = new global::WikiGames.Application.UseCases.Usuario.UsuarioUseCase(unitOfWork);
+        var useCase = new global::WikiGames.Application.UseCases.Usuario.UsuarioUseCase(unitOfWork, HttpContext.UnitOfWorkUtils());
         try
         {
             // Web -> backend: self-registration always creates a RegistradoModel. The Rol
@@ -78,6 +79,21 @@ public partial class UsuarioController : Controller
             _logger.LogError(error, "La cuenta se ha creado, pero no se ha podido iniciar la sesión.");
             ModelState.AddModelError(string.Empty, "Tu cuenta ya está creada. Inicia sesión desde la página de acceso.");
             return View(model);
+        }
+
+        // Solicitud de administrador: la cuenta ya existe como usuario normal pase lo que pase aquí.
+        if (model.SolicitaAdmin)
+        {
+            try
+            {
+                await useCase.SolicitarAdministradorAsync(createdUser.Id);
+                TempData["Toast"] = "Cuenta creada. Tu solicitud para ser administrador está pendiente de revisión.";
+            }
+            catch (Exception error) when (error is not OperationCanceledException)
+            {
+                _logger.LogError(error, "No se ha podido registrar la solicitud de administrador del Usuario {Id}.", createdUser.Id);
+                TempData["Toast"] = "Cuenta creada, pero no se ha podido enviar la solicitud para ser administrador.";
+            }
         }
         return RedirectToAction("Index", "Home");
     /*PROTECTED REGION END*/

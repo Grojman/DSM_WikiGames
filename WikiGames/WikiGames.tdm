@@ -9,6 +9,7 @@ ConceptualModel WikiGames {
             private unique email : String (1, 1);
             private password : Password (1, 1);
             private rolUsuario : Rol (1, 1);
+            private solicitaAdmin : Boolean (1, 1);
         }
         
         operations
@@ -31,6 +32,14 @@ ConceptualModel WikiGames {
                 filterLinQ = "entity => entity.RolUsuario == p_rol"
             };
             public login::Login (p_oid : OID -> Usuario, p_password : Password) : String;
+
+            public solicitarAdministrador::CustomTransaction (p_oid : OID -> Usuario) : Void;
+            public resolverSolicitudAdministrador::CustomTransaction (p_oid : OID -> Usuario, p_admin_oid : OID -> Usuario, p_aceptar : Boolean) : Void;
+
+            public findSolicitudesAdministrador::ReadFilter () : List<Object->Usuario>
+            {
+                filterLinQ = "entity => entity.SolicitaAdmin"
+            };
         }
     };
 
@@ -94,6 +103,12 @@ ConceptualModel WikiGames {
             public findPopulares::ReadFilter () : List<Object->Videojuego>
             {
                 filterLinQ = "query => query.OrderByDescending(v => v.Temas.Count(t => t.FechaCreacion > DateTime.Now.AddDays(-7)) + v.Valoraciones.Count(w => w.FechaCreacion > DateTime.Now.AddDays(-7)))"
+            };
+
+            // Rango semiabierto [p_desde, p_hasta): sirve para un año, un mes, un día o un rango libre.
+            public findByFechaEntre::ReadFilter (p_desde : Date, p_hasta : Date) : List<Object->Videojuego>
+            {
+                filterLinQ = "entity => entity.FechaCreacion >= p_desde && entity.FechaCreacion < p_hasta"
             };
         }
     };

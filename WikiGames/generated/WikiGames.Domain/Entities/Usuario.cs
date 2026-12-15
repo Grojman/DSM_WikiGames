@@ -11,6 +11,8 @@ public partial class Usuario
     public virtual string Email { get; set; } = string.Empty;
     public virtual string Password { get; set; } = string.Empty;
     public virtual Rol RolUsuario { get; set; }
+    /// <summary>El usuario ha pedido ser administrador y ningún administrador lo ha resuelto todavía.</summary>
+    public virtual bool SolicitaAdmin { get; set; }
     public virtual IList<Contenido> ContenidoGenerado { get; set; } = new List<Contenido>();
     public virtual IList<Rechazo> Rechazos { get; set; } = new List<Rechazo>();
     public virtual IList<AccionSistema> Acciones { get; set; } = new List<AccionSistema>();

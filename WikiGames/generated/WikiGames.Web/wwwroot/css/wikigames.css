@@ -47,7 +47,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; overflow-x: clip; } /* clip: evita el scroll lateral sin romper el sticky de la cabecera */
 a { color: inherit; text-decoration: none; }
 h1, h2, h3 { margin: 0; }
 img { max-width: 100%; display: block; }
@@ -117,7 +117,7 @@ textarea.field { height: auto; min-height: 120px; padding: 12px 14px; resize: ve
 
 /* ---------- Inicio ---------- */
 .toolbar { display: grid; gap: 12px; margin-bottom: 24px; }
-.filters { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 2fr); gap: 12px; align-items: start; }
 .filters label { display: flex; flex-direction: column; gap: 4px; }
 .game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
 .game-card { position: relative; display: block; aspect-ratio: 3 / 4; overflow: hidden; border: 1px solid; }
@@ -126,12 +126,19 @@ textarea.field { height: auto; min-height: 120px; padding: 12px 14px; resize: ve
 .result-count { margin-bottom: 12px; }
 
 /* ---------- Barra inferior ---------- */
+/* width: max-content → con left: 50% el navegador solo deja al elemento la mitad derecha de la
+ * ventana para calcular su ancho "automático"; a anchos intermedios los textos se partían o
+ * desbordaban la barra al redimensionar. Ahora la barra mide lo que necesita (con un tope) y en
+ * móvil pasa a ocupar todo el ancho (ver "Responsive"). */
 .bottombar {
-  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 30;
+  position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 30;
+  width: max-content; max-width: calc(100% - 24px);
   display: flex; align-items: center; gap: 6px; padding: 6px;
   background: var(--bg-scnd-color); border: 1px solid;
 }
-.bb-item { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px; }
+.bb-item { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px; white-space: nowrap; flex: none; }
+.bb-item [data-icon] { display: inline-flex; }
+.bb-short { display: none; }
 .bb-item.active { text-decoration: underline; }
 
 /* ---------- Cabecera del foro de un videojuego ---------- */
@@ -316,8 +323,6 @@ h1, h2, .page-title, .thread-title,
   .nav-actions .btn { width: 40px; padding: 0; }
   .filters { grid-template-columns: 1fr; }
   .game-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
-  .bb-item span:not([data-icon]) { display: none; }
-  .bb-item { padding: 0 16px; }
   .game-header { grid-template-columns: 80px 1fr; gap: 14px; }
   .form-card { padding: 18px; }
 }
@@ -380,10 +385,16 @@ h1, h2, .page-title, .thread-title,
 
 /* Página del tema de conversación: árbol de comentarios con respuestas tabuladas */
 .comment-tree { display: flex; flex-direction: column; gap: 10px; }
-.comment-item { padding: 12px 14px; border: 1px solid var(--border-color); background: var(--bg-scnd-color); }
+.comment-tree { --indent: 32px; }
+.comment-item { padding: 12px 14px; border: 1px solid var(--border-color); background: var(--bg-scnd-color); margin-left: calc(var(--nivel, 0) * var(--indent)); }
 .comment-reply { border-left: 3px solid var(--main-scnd-color); }
-.comment-actions { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
-.comment-reply-box { flex-basis: 100%; }
+.comment-actions { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* "Responder" y "Editar" van en la misma fila que el resto de botones. El script de la página
+ * saca el formulario de cada <details> a esta fila: el botón se queda en su sitio y el formulario
+ * abierto baja al final ocupando todo el ancho. */
+.comment-reply-box { flex: none; }
+.comment-actions > .comment-reply-form { flex-basis: 100%; order: 1; margin-top: 0; }
+.comment-actions > .comment-reply-form[hidden] { display: none; }
 .comment-reply-box > summary { list-style: none; display: inline-flex; align-items: center; cursor: pointer; }
 .comment-reply-box > summary::-webkit-details-marker { display: none; }
 .comment-reply-box[open] > summary { border-color: var(--main-scnd-color); color: var(--main-scnd-color); }
@@ -414,12 +425,10 @@ h1, h2, .page-title, .thread-title,
 .cat-chip-name { display: inline-flex; align-items: center; gap: 6px; padding: 4px 14px; border: 1px solid var(--border-color); border-radius: 999px; background: var(--bg-color); }
 
 /* ---------- Mejoras UX nivel 1 (portada, formularios auth) ---------- */
-.toolbar-row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; }
-.toolbar-row .search-date { width: 220px; }
+.toolbar-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
 .toolbar-btns { display: flex; gap: 8px; }
 @media (max-width: 760px) {
   .toolbar-row { grid-template-columns: 1fr; }
-  .toolbar-row .search-date { width: 100%; }
   .toolbar-btns .btn { flex: 1; }
 }
 .game-card-meta {
@@ -441,3 +450,227 @@ h1, h2, .page-title, .thread-title,
 .password-toggle { position: absolute; right: 2px; border: 0; background: transparent; }
 .auth-footer { margin-top: 18px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .auth-footer p { margin: 0; }
+
+/* =====================================================================
+ * Mejoras: columnas, combo con buscador, chips de categoría, filtro por
+ * fecha, solicitudes de administrador y adaptación a móvil.
+ * Puntos de corte: 1100px (portátil pequeño / tablet horizontal),
+ *                  900px (tablet: las páginas a dos columnas pasan a una),
+ *                  760px (tablet vertical), 560px (móvil), 380px (móvil pequeño).
+ * ===================================================================== */
+
+/* ---------- Páginas a dos columnas (tema de conversación, valoraciones) ----------
+ * Izquierda: la lista (comentarios / valoraciones) con el scroll normal de la página.
+ * Derecha: la información y el formulario, fijos mientras se lee (sticky).
+ * En el DOM la columna lateral va primero, así en móvil (una columna) se ve antes que la lista. */
+.split-container { max-width: 1280px; }
+.split-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); gap: 28px; align-items: start; }
+.split-main { grid-column: 1; grid-row: 1; min-width: 0; }
+.split-aside {
+  grid-column: 2; grid-row: 1;
+  position: sticky; top: 84px;                                     /* bajo la cabecera (64px) */
+  max-height: calc(100vh - 84px - 24px); max-height: calc(100dvh - 84px - 24px);
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  display: flex; flex-direction: column; gap: 16px;
+}
+.has-bottombar .split-aside { max-height: calc(100vh - 84px - 96px); max-height: calc(100dvh - 84px - 96px); } /* no queda bajo la barra inferior */
+.split-aside > .card, .split-aside > .login-hint { margin: 0; }
+.split-aside .form-card { padding: 22px; }
+.split-aside .form-actions { flex-wrap: wrap; }
+.split-title { text-align: left; margin: 0 0 16px; }
+.split-main .review-list { max-width: none; }
+.rating-summary { display: grid; gap: 6px; }
+.rating-summary .label { margin: 0; }
+.rating-summary-value { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rating-summary-value .star svg { width: 22px; height: 22px; }
+.rating-summary .muted { margin: 0; }
+
+/* ---------- Combo con buscador (select[data-searchable]) ---------- */
+.combo { position: relative; }
+.combo-input { padding-right: 44px; text-overflow: ellipsis; }
+.combo-toggle {
+  position: absolute; top: 1px; right: 1px; bottom: 1px; width: 42px;
+  display: grid; place-items: center; border: 0; background: transparent; cursor: pointer; color: var(--muted-color);
+}
+.combo-toggle .icon { width: 18px; height: 18px; transition: transform .15s ease; }
+.combo.open .combo-toggle .icon { transform: rotate(180deg); }
+.combo.open .combo-input { border-color: var(--main-scnd-color); }
+.combo-list {
+  position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 25;
+  max-height: min(320px, 55vh); overflow-y: auto; overscroll-behavior: contain;
+  margin: 0; padding: 6px; list-style: none;
+  background: var(--bg-scnd-color); border: 1px solid var(--border-color);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .45);
+}
+.combo-list[hidden] { display: none; }
+.combo-option {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  padding: 9px 12px 9px calc(12px + var(--lvl, 0) * 18px);
+  cursor: pointer; color: var(--primary-color);
+}
+.combo-option span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.combo-option:hover, .combo-option.focus { background: var(--bg-thrd-color); }
+.combo-option.focus { outline: 1px solid var(--main-scnd-color); outline-offset: -1px; }
+.combo-option.selected { color: var(--main-scnd-color); }
+.combo-option.selected::after { content: "✓"; margin-left: auto; padding-left: 8px; }
+.combo-option small { color: var(--muted-color); white-space: nowrap; font-size: .85em; }
+.combo-option mark { background: transparent; color: var(--main-scnd-color); text-decoration: underline; text-underline-offset: 2px; }
+.combo-empty { padding: 10px 12px; color: var(--muted-color); }
+
+/* ---------- Filtro por fecha (portada) ---------- */
+.date-filter { min-width: 0; margin: 0; padding: 0; border: 0; }
+.date-filter legend { padding: 0; margin-bottom: 4px; }
+.date-filter-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.date-mode { flex: 1 1 170px; width: auto; }
+.date-part { display: flex; align-items: center; gap: 8px; flex: 1 1 150px; min-width: 0; }
+.date-part[hidden] { display: none; }
+.date-part .field { min-width: 0; }
+.date-part-year { flex: 0 1 120px; }
+.date-part-range { flex: 2 1 320px; }
+.date-part-range .field { flex: 1 1 0; }
+input[type="date"].field::-webkit-calendar-picker-indicator { filter: invert(.85); cursor: pointer; }
+
+/* ---------- Chips de categoría: enlaces y versión compacta ---------- */
+.cat-chip-link { cursor: pointer; transition: border-color .15s ease, transform .15s ease; }
+.cat-chip-link:hover, .cat-chip-link:focus-visible { border-color: var(--main-scnd-color); transform: translateY(-1px); }
+.cat-chip-link:hover .cat-chip-name, .cat-chip-link:focus-visible .cat-chip-name { border-color: var(--main-scnd-color); color: var(--main-scnd-color); }
+/* Sobre la portada de la tarjeta (arriba), con la misma forma de mando que en la ficha. */
+.game-card-cats {
+  position: absolute; top: 8px; left: 8px; right: 8px; z-index: 1;
+  display: flex; align-items: center; gap: 6px; pointer-events: none;
+}
+.chip.cat-chip.cat-chip-sm {
+  gap: 6px; padding: 3px 6px 3px 3px; min-width: 0; max-width: calc(100% - 44px);
+  font-size: .85rem; line-height: 1.1;
+  background: color-mix(in srgb, var(--bg-thrd-color) 92%, transparent);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .5);
+}
+.cat-chip-sm::after { width: 24px; height: 24px; }
+.cat-chip-sm .cat-chip-name { display: block; min-width: 0; padding: 3px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-more {
+  flex: none; padding: 3px 8px; border-radius: 999px; font-size: .8rem;
+  background: var(--bg-color); border: 1px solid var(--border-color); color: var(--primary-color);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .5);
+}
+
+/* ---------- Registro: casilla "Solicitar ser administrador" ---------- */
+.check-row { display: flex; align-items: flex-start; gap: 12px; padding: 14px; border: 1px solid var(--border-color); background: var(--bg-thrd-color); cursor: pointer; }
+.check-row:hover { border-color: var(--main-scnd-color); }
+.check-row input[type="checkbox"] { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--main-color); cursor: pointer; }
+.check-row .check-title { display: block; color: var(--secondary-color); }
+.check-row .hint { display: block; margin-top: 4px; }
+
+/* ---------- Usuarios: solicitudes de administrador ---------- */
+.requests-panel { padding: 18px 20px; margin-bottom: 24px; border-left: 3px solid var(--main-color); }
+.requests-title { display: flex; align-items: center; gap: 10px; font-family: var(--subtitle-font); font-size: var(--subtitle-font-size); }
+.requests-title [data-icon] { display: inline-flex; color: var(--main-scnd-color); }
+.requests-panel .hint { margin: 6px 0 14px; }
+.count-badge { min-width: 26px; padding: 1px 8px; text-align: center; border-radius: 999px; background: var(--main-color); color: var(--secondary-color); font-family: var(--interface-font); font-size: 1rem; }
+.request-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.request-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--border-color); background: var(--bg-thrd-color); }
+.request-user { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.request-user .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.request-actions { display: flex; gap: 8px; }
+.request-actions .btn [data-icon], .request-actions .btn .icon { display: inline-flex; width: 16px; height: 16px; }
+.pending-tag { display: inline-block; margin-left: 8px; padding: 0 8px; border: 1px solid var(--main-scnd-color); border-radius: 999px; color: var(--main-scnd-color); font-size: .85em; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1100px) {
+  .filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .filters .date-filter { grid-column: 1 / -1; }
+}
+
+@media (max-width: 900px) {
+  .split-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .split-aside, .has-bottombar .split-aside { grid-column: auto; grid-row: auto; position: static; max-height: none; overflow: visible; }
+  .split-main { grid-column: auto; grid-row: auto; }
+  .split-title { text-align: center; }
+}
+
+@media (max-width: 760px) {
+  .user-card .name .pending-tag { margin-left: 6px; }
+  .tabs { overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs a { white-space: nowrap; flex: none; }
+  .review-head { flex-wrap: wrap; }
+  .thread-meta { flex-wrap: wrap; row-gap: 4px; }
+  .form-actions { flex-wrap: wrap; }
+}
+
+/* Barra inferior en móvil y tablet vertical: ancho completo, iconos con etiqueta corta debajo. */
+@media (max-width: 720px) {
+  .bottombar {
+    left: 10px; right: 10px; transform: none; width: auto; max-width: none;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    justify-content: space-around; gap: 4px; padding: 4px;
+  }
+  .bb-item { flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 2px; height: 54px; padding: 0 6px; font-size: .85rem; }
+  .bb-item .bb-label { display: none; }
+  .bb-item .bb-short { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); max-width: calc(100% - 24px); text-align: center; }
+}
+
+@media (max-width: 560px) {
+  :root { --videogame-font-size: 1.7rem; --title-font-size: 1.45rem; --subtitle-font-size: 1.2rem; }
+  .container { padding: 16px 12px 112px; }
+  .page-title { margin: 4px 0 18px; }
+  .filters { grid-template-columns: minmax(0, 1fr); }
+  .game-header-cover .cover-ph { padding: 6px; font-size: .8rem; overflow-wrap: anywhere; }
+
+  /* Cabecera: más baja y sin separadores; si un administrador tiene muchos iconos, se desplaza. */
+  .navbar { height: 56px; gap: 8px; padding: 0 10px; }
+  .brand-logo { height: 38px; }
+  .nav-actions { gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .nav-actions::-webkit-scrollbar { display: none; }
+  .nav-actions .nav-sep { display: none; }
+  .nav-actions .icon-btn, .nav-actions .btn { width: 38px; height: 38px; flex: none; }
+  .split-aside { top: 72px; }
+
+  .game-header-info h1 { overflow-wrap: anywhere; }
+  .game-header .chips { gap: 6px; }
+  .comment-tree { --indent: 14px; }
+  .comment-item { padding: 10px 12px; }
+  .comment-actions { gap: 6px; }
+  .comment-actions .btn { padding: 0 9px; gap: 5px; }
+  .comment-actions .btn .icon { width: 16px; height: 16px; }
+  /* Eliminar solo con el icono de la papelera (el texto se oculta visualmente pero sigue para lectores de pantalla). */
+  .comment-actions .btn-danger { font-size: 0; gap: 0; width: 38px; padding: 0; }
+  .review-form, .split-aside .form-card { padding: 16px; }
+  .review-form-footer .btn { flex: 1 1 100%; }
+  .back-link { margin-left: 0; }
+  .date-part-range { flex-basis: 100%; }
+  .request-actions { width: 100%; }
+  .request-actions .btn { flex: 1; }
+  .game-card-cats { top: 6px; left: 6px; right: 6px; }
+  .chip.cat-chip.cat-chip-sm { font-size: .78rem; }
+  .cat-chip-sm::after { width: 20px; height: 20px; }
+  .modal-body { padding: 18px; }
+}
+
+@media (max-width: 380px) {
+  .game-grid { gap: 8px; }
+  .game-card-title { font-size: .85rem; }
+  .game-card-stats { font-size: .78rem; }
+  .bb-item { font-size: .78rem; padding: 0 4px; }
+  .cat-more { display: none; }
+}
+
+/* Dispositivos táctiles: objetivos de al menos 44px y sin efectos que dependan del hover. */
+@media (pointer: coarse) {
+  .btn-sm { height: 40px; }
+  .combo-option { padding-top: 12px; padding-bottom: 12px; }
+  .cat-chip-link:hover { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* Tarjetas de lista (pendientes, me gusta, perfil, denuncias): el texto largo (emails, títulos)
+ * se parte en vez de ensanchar la tarjeta más allá de la pantalla. */
+.report-main > div { min-width: 0; }
+.report-main .thread-title, .report-main p, .report-main .thread-meta span { overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .report-card, .report-card.list-card { grid-template-columns: minmax(0, 1fr); }
+  .report-actions { flex-wrap: wrap; }
+}

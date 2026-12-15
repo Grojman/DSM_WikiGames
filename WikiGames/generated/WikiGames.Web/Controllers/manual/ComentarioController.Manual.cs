@@ -7,6 +7,7 @@ using WikiGames.Application.Services;
 using WikiGames.Web.Assemblers;
 
 using WikiGames.Domain.Enums;
+using WikiGames.Web.Utils.Paginas;
 /*PROTECTED REGION END*/
 
 namespace WikiGames.Web.Controllers;
@@ -29,7 +30,7 @@ public partial class ComentarioController
 
         if (!ModelState.IsValid) return BadRequest(ModelState);
         await using var unitOfWork = _useCaseUnitOfWorkFactory.Create();
-        var useCase = new WikiGames.Application.UseCases.Comentario.ComentarioUseCase(unitOfWork);
+        var useCase = new WikiGames.Application.UseCases.Comentario.ComentarioUseCase(unitOfWork, HttpContext.UnitOfWorkUtils());
         await useCase.AddRespuestaTransactionAsync(p_oid, p_comentario2_oids);
         return NoContent();
     /*PROTECTED REGION END*/
@@ -45,7 +46,7 @@ public partial class ComentarioController
 
         if (!ModelState.IsValid) return BadRequest(ModelState);
         await using var unitOfWork = _useCaseUnitOfWorkFactory.Create();
-        var useCase = new WikiGames.Application.UseCases.Contenido.ContenidoUseCase(unitOfWork);
+        var useCase = new WikiGames.Application.UseCases.Contenido.ContenidoUseCase(unitOfWork, HttpContext.UnitOfWorkUtils());
         await useCase.DarMeGustaAsync(p_oid, p_user);
         return NoContent();
     /*PROTECTED REGION END*/

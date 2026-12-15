@@ -1,0 +1,27 @@
+@* MANUAL FILE. Tarjeta de videojuego (portada, favoritos): portada, categoría con forma de mando, título y estadísticas. *@
+@* La tarjeta entera es un enlace, así que el chip de categoría no puede ser otro enlace (no se anidan <a>). *@
+@model WikiGames.Web.ViewModels.VideojuegoViewModel
+@{
+    var primera = Model.Categorias.FirstOrDefault();
+    var resto = Model.Categorias.Count - 1;
+}
+<a class="game-card" asp-controller="Videojuego" asp-action="Ficha" asp-route-id="@Model.Id" title="@Model.Titulo" aria-label="@Model.Titulo">
+    <partial name="WikiGames/_Cover" model="Model" />
+    @if (primera is not null)
+    {
+        <div class="game-card-cats">
+            <partial name="WikiGames/_CategoriaChip" model="primera" view-data='new ViewDataDictionary(ViewData) { ["Compact"] = true }' />
+            @if (resto > 0)
+            {
+                <span class="cat-more" title="@string.Join(", ", Model.Categorias.Skip(1).Select(c => c.Name))">+@resto</span>
+            }
+        </div>
+    }
+    <div class="game-card-meta">
+        <span class="game-card-title">@Model.Titulo</span>
+        <span class="game-card-stats">
+            <span class="game-card-stat" title="Puntuación media"><span data-icon="favorite"></span>@(Model.PuntuacionMedia > 0 ? Model.PuntuacionMedia.ToString("0.#") : "—")</span>
+            <span class="game-card-stat" title="Me gusta"><span data-icon="heart"></span>@Model.NumeroMeGusta</span>
+        </span>
+    </div>
+</a>

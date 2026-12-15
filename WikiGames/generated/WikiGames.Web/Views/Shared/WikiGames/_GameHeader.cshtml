@@ -10,7 +10,7 @@
         <div class="chips">
             @foreach (var c in Model.Categorias)
             {
-                <span class="chip cat-chip"><span class="cat-chip-name">@c.Name</span></span>
+                <partial name="WikiGames/_CategoriaChip" model="c" view-data='new ViewDataDictionary(ViewData) { ["Link"] = true }' />
             }
         </div>
     </div>

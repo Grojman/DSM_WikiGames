@@ -1,0 +1,18 @@
+@* MANUAL FILE. Chip de categoría con forma de mando (mismo aspecto en portada, ficha, perfil y pendientes). *@
+@* ViewData["Link"] = true  → el chip es un enlace a la portada filtrada por esa categoría. *@
+@* ViewData["Compact"] = true → versión pequeña (sobre las portadas de las tarjetas). *@
+@model WikiGames.Web.ViewModels.CategoriaViewModel
+@{
+    var enlace = ViewData["Link"] is true;
+    var compacto = ViewData["Compact"] is true;
+    var clases = "chip cat-chip" + (compacto ? " cat-chip-sm" : "");
+}
+@if (enlace)
+{
+    <a class="@clases cat-chip-link" asp-controller="Home" asp-action="Index" asp-route-categoria="@Model.Id"
+       title="Ver videojuegos de la categoría «@Model.Name»"><span class="cat-chip-name">@Model.Name</span></a>
+}
+else
+{
+    <span class="@clases" title="@Model.Name"><span class="cat-chip-name">@Model.Name</span></span>
+}

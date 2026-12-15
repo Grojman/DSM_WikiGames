@@ -17,12 +17,13 @@
 <html lang="es">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#554747">
     <title>WikiGames · @ViewData["Title"]</title>
     <link rel="icon" type="image/svg+xml" href="~/assets/images/logo.svg" asp-append-version="true">
     <link rel="stylesheet" href="~/css/wikigames.css" asp-append-version="true">
 </head>
-<body data-page="@pagina" data-toast="@TempData["Toast"]">
+<body data-page="@pagina" data-toast="@TempData["Toast"]" class="@(!esPaginaAuth && autenticado ? "has-bottombar" : null)">
     @if (!esPaginaAuth)
     {
     <header class="navbar">
@@ -73,9 +74,10 @@
     @if (!esPaginaAuth && autenticado)
     {
     <nav class="bottombar" aria-label="Accesos rápidos">
-        <a asp-controller="Videojuego" asp-action="Nuevo" class="bb-item bb-primary @(pagina == "crear" ? "active" : "")" title="Publicar videojuego"><span data-icon="plus"></span><span>Publicar Videojuego</span></a>
-        <a asp-controller="Videojuego" asp-action="Favoritos" class="bb-item @(pagina == "mis-favoritos" ? "active" : "")" title="Mis favoritos"><span data-icon="favorite"></span><span>Mis favoritos</span></a>
-        <a asp-controller="Contenido" asp-action="MeGusta" class="bb-item @(pagina == "favoritos" ? "active" : "")" title="Me gusta"><span data-icon="heart"></span><span>Me gusta</span></a>
+        @* bb-label: texto completo; bb-short: versión corta que se usa en móvil (etiqueta bajo el icono). *@
+        <a asp-controller="Videojuego" asp-action="Nuevo" class="bb-item bb-primary @(pagina == "crear" ? "active" : "")" title="Publicar videojuego" aria-current="@(pagina == "crear" ? "page" : null)"><span data-icon="plus"></span><span class="bb-label">Publicar Videojuego</span><span class="bb-short" aria-hidden="true">Publicar</span></a>
+        <a asp-controller="Videojuego" asp-action="Favoritos" class="bb-item @(pagina == "mis-favoritos" ? "active" : "")" title="Mis favoritos" aria-current="@(pagina == "mis-favoritos" ? "page" : null)"><span data-icon="favorite"></span><span class="bb-label">Mis favoritos</span><span class="bb-short" aria-hidden="true">Favoritos</span></a>
+        <a asp-controller="Contenido" asp-action="MeGusta" class="bb-item @(pagina == "favoritos" ? "active" : "")" title="Me gusta" aria-current="@(pagina == "favoritos" ? "page" : null)"><span data-icon="heart"></span><span class="bb-label">Me gusta</span><span class="bb-short" aria-hidden="true">Me gusta</span></a>
     </nav>
     }
 

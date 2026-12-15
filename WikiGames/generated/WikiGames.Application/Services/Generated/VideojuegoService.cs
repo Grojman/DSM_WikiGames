@@ -88,6 +88,11 @@ public sealed partial class VideojuegoService : ServiceEntity<Videojuego>
         return await _repository.FindRecientesAsync();
     }
 
+    public async Task<IReadOnlyList<Videojuego>> FindByFechaEntreAsync(DateTime p_desde, DateTime p_hasta)
+    {
+        return await _repository.FindByFechaEntreAsync(p_desde, p_hasta);
+    }
+
     public async Task<IReadOnlyList<Videojuego>> FindAntiguosAsync()
     {
         return await _repository.FindAntiguosAsync();

@@ -11,6 +11,7 @@ using WikiGames.Application.Exceptions;
 using WikiGames.Web.Models.Usuarios;
 using WikiGames.Web.Utils.Security;
 using WikiGames.Web.ViewModels.Paginas;
+using WikiGames.Web.Utils.Paginas;
 /*PROTECTED REGION END*/
 
 namespace WikiGames.Web.Controllers;
@@ -106,7 +107,7 @@ public partial class DenunciaController
             switch (estado)
             {
                 case EstadoContenido.Aprobado:
-                    await new WikiGames.Application.UseCases.Denuncia.DenunciaUseCase(unitOfWork).AprobarDenunciaAsync(id);
+                    await new WikiGames.Application.UseCases.Denuncia.DenunciaUseCase(unitOfWork, HttpContext.UnitOfWorkUtils()).AprobarDenunciaAsync(id);
                     break;
                 case EstadoContenido.Rechazado:
                     await unitOfWork.BeginTransactionAsync("MVC.Denuncia.Rechazar");

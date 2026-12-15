@@ -14,7 +14,16 @@
 <main class="container">
     <partial name="WikiGames/_GameHeader" model="Model.Videojuego" view-data='new ViewDataDictionary(ViewData) { ["Tab"] = "comentarios" }' />
 
-    <h2 class="page-title">Valoraciones</h2>
+    <div class="split-layout">
+    <aside class="split-aside" aria-label="Resumen y nueva valoración">
+    <section class="card form-card rating-summary" aria-label="Resumen de valoraciones">
+        <span class="label">Puntuación media</span>
+        <div class="rating-summary-value">
+            <partial name="WikiGames/_Stars" model="Model.Videojuego.PuntuacionMedia" />
+            <span><strong>@(Model.Videojuego.PuntuacionMedia > 0 ? Model.Videojuego.PuntuacionMedia.ToString("0.##") : "—")</strong> / 10</span>
+        </div>
+        <p class="muted">@Model.Valoraciones.Count @(Model.Valoraciones.Count == 1 ? "valoración" : "valoraciones")</p>
+    </section>
 
     @if (autenticado)
     {
@@ -38,7 +47,10 @@
             <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@(Context.Request.Path)">Inicia sesión</a> para valorar este juego.
         </div>
     }
+    </aside>
 
+    <div class="split-main">
+    <h2 class="page-title split-title">Valoraciones</h2>
     <section id="list" class="review-list" aria-label="Lista de valoraciones">
         @if (Model.Valoraciones.Count == 0)
         {
@@ -87,6 +99,8 @@
             </article>
         }
     </section>
+    </div>
+    </div>
 </main>
 
 @section Scripts {

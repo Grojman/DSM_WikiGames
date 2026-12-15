@@ -27,10 +27,28 @@ public sealed class InicioViewModel
     public const string OrdenValorado = "valorado";
     public const string OrdenRecientes = "recientes";
 
+    // Modalidades del filtro de fecha de publicación.
+    public const string FechaAnio = "anio";
+    public const string FechaMes = "mes";
+    public const string FechaDia = "dia";
+    public const string FechaRango = "rango";
+
     public string? Q { get; set; }
-    public DateTime? Fecha { get; set; }
     public string Orden { get; set; } = OrdenPopular;
     public int? Categoria { get; set; }
+
+    /// <summary>Modalidad del filtro de fecha aplicado ("" = cualquier fecha).</summary>
+    public string FechaModo { get; set; } = string.Empty;
+    public int? Anio { get; set; }
+    public int? Mes { get; set; }
+    /// <summary>Día exacto (modalidad "dia").</summary>
+    public DateTime? Fecha { get; set; }
+    /// <summary>Extremos del rango, ambos incluidos (modalidad "rango").</summary>
+    public DateTime? Desde { get; set; }
+    public DateTime? Hasta { get; set; }
+
+    public bool HayFiltroFecha => FechaModo.Length > 0;
+    public bool HayFiltros => !string.IsNullOrWhiteSpace(Q) || HayFiltroFecha || Categoria.HasValue;
 
     public List<CategoriaOpcionViewModel> Categorias { get; set; } = new();
     public List<VideojuegoViewModel> Videojuegos { get; set; } = new();
@@ -94,6 +112,8 @@ public sealed class ListaUsuariosViewModel
     public string? Q { get; set; }
     public int AdministradorActualId { get; set; }
     public List<UsuarioViewModel> Usuarios { get; set; } = new();
+    /// <summary>Solicitudes pendientes para ser administrador (no dependen de la búsqueda).</summary>
+    public List<UsuarioViewModel> Solicitudes { get; set; } = new();
 }
 
 /// <summary>Página Denuncias (denuncias.html). Moderadores y administradores.</summary>

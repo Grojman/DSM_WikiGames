@@ -37,6 +37,17 @@
 
             <input asp-for="RolUsuario" type="hidden" value="@((int)WikiGames.Domain.Enums.Rol.Registrado)" />
 
+            @* La cuenta siempre se crea como usuario normal; esto solo envía una solicitud a los administradores. *@
+            <div class="form-group">
+                <label class="check-row">
+                    <input asp-for="SolicitaAdmin" type="checkbox">
+                    <span>
+                        <span class="check-title">Solicitar ser administrador</span>
+                        <span class="hint">Tu cuenta se creará como usuario normal. Un administrador revisará la solicitud y recibirás una notificación cuando la acepte o la rechace.</span>
+                    </span>
+                </label>
+            </div>
+
             <div class="form-actions">
                 <button type="submit" class="btn btn-primary">Crear cuenta</button>
             </div>

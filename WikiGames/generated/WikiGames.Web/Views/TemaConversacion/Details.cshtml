@@ -11,12 +11,14 @@
     var esAdministrador = User.IsUsuario<AdministradorModel>();
 }
 
-<main class="container narrow">
+<main class="container split-container">
     @if (Model.VideojuegoId is int videojuegoId)
     {
         <a class="back-link" asp-controller="Videojuego" asp-action="Conversaciones" asp-route-id="@videojuegoId" asp-fragment="tema-@Model.Id"><span data-icon="back"></span>Volver a las conversaciones</a>
     }
 
+    <div class="split-layout">
+    <aside class="split-aside" aria-label="Tema y nuevo comentario">
     <article class="card form-card" aria-label="Tema de conversación">
         <h1 class="thread-title">@Model.Titulo</h1>
         <div class="thread-meta">
@@ -49,8 +51,6 @@
         </div>
     </article>
 
-    <h2 class="page-title" style="margin-top: 32px;">Comentarios (@Model.Comentarios.Count)</h2>
-
     @if (Model.EstaAutenticado)
     {
         <form class="card review-form" method="post" asp-action="Comentar" asp-route-id="@Model.Id" data-comment-form>
@@ -68,6 +68,10 @@
             <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@(Context.Request.Path)">Inicia sesión</a> para comentar o responder en este tema.
         </div>
     }
+    </aside>
+
+    <section class="split-main" aria-label="Comentarios">
+    <h2 class="page-title split-title">Comentarios (@Model.Comentarios.Count)</h2>
 
     @if (Model.Comentarios.Any())
     {
@@ -76,7 +80,7 @@
             {
                 <div class="card comment-item@(comentario.Nivel > 0 ? " comment-reply" : "")"
                      id="comentario-@comentario.Id"
-                     style="margin-left: @(Math.Min(comentario.Nivel, 6) * 32)px">
+                     style="--nivel: @Math.Min(comentario.Nivel, 6)">
                     <p class="review-text">@comentario.Texto</p>
 
                     <div class="thread-meta">
@@ -139,10 +143,30 @@
     {
         <div class="empty">Todavía no hay comentarios. ¡Sé el primero en participar!</div>
     }
+    </section>
+    </div>
 </main>
 
 @section Scripts {
     <script>
+        // Acciones de cada comentario en una sola fila: el formulario de "Responder" / "Editar" sale de
+        // su <details> y se coloca debajo de los botones. Solo hay un formulario abierto por comentario.
+        document.querySelectorAll(".comment-actions").forEach((fila) => {
+            const cajas = [...fila.querySelectorAll(":scope > .comment-reply-box")];
+            cajas.forEach((caja) => {
+                const form = caja.querySelector(".comment-reply-form");
+                if (!form) return;
+                fila.appendChild(form);
+                form.hidden = !caja.open;
+                caja.addEventListener("toggle", () => {
+                    form.hidden = !caja.open;
+                    if (!caja.open) return;
+                    cajas.forEach((otra) => { if (otra !== caja) otra.open = false; });
+                    form.querySelector("textarea")?.focus();
+                });
+            });
+        });
+
         // Como en las valoraciones: no se puede publicar hasta que haya texto.
         document.querySelectorAll("form[data-comment-form]").forEach((form) => {
             const texto = form.querySelector("textarea");

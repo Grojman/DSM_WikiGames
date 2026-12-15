@@ -101,4 +101,20 @@ public sealed class UsuarioRepository : RepositoryBase<Usuario>, IUsuarioReposit
             throw new DataException("Error executing ReadFilter Usuario.findByTipoUsuario.", ex);
         }
     }
+
+    public async Task<IReadOnlyList<Usuario>> FindSolicitudesAdministradorAsync()
+    {
+        try
+        {
+            using var context = OpenSession();
+            return await context.Session.Query<Usuario>()
+                .Where(entity => entity.SolicitaAdmin)
+                .ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger?.LogError(ex, "Error executing ReadFilter Usuario.findSolicitudesAdministrador.");
+            throw new DataException("Error executing ReadFilter Usuario.findSolicitudesAdministrador.", ex);
+        }
+    }
 }

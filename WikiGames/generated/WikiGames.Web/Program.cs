@@ -13,6 +13,9 @@ WikiGames.Web.Utils.Localization.HariaWebLocalization.AddHariaWebLocalization(bu
 WikiGames.Web.Utils.Security.HariaWebClassSession.AddHariaWebClassSession(builder.Services);
 // HARIA-WEB: SECURITY BEGIN
 WikiGames.Web.Configuration.HariaApplicationRegistration.AddHariaApplication(builder.Services, builder.Configuration, builder.Environment);
+// WikiGames (manual): servicios externos de los casos de uso (IUnitOfWorkUtils + IEmailService/SMTP).
+// Sin este registro las notificaciones se guardan pero nunca se envían por correo.
+WikiGames.Infrastructure.Utils.Generated.ExternalUtilsServiceCollectionExtensions.AddHariaExternalUtils(builder.Services, builder.Configuration);
 builder.Services.AddAuthentication(Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(cookie =>
     {
