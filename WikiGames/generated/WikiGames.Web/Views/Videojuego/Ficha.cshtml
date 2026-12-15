@@ -16,7 +16,7 @@
     };
 }
 
-<main class="container narrow">
+<main class="container">
     <partial name="WikiGames/_GameHeader" model="v" view-data='new ViewDataDictionary(ViewData) { ["Tab"] = "ficha" }' />
 
     <section class="card form-card" aria-label="Detalles de la ficha">
@@ -26,10 +26,6 @@
                 <div>
                     <strong>@(v.UsuarioCreadorLabel ?? "usuario eliminado")</strong>
                     <div class="muted">
-                        @if (!string.IsNullOrWhiteSpace(Model.AutorEmail))
-                        {
-                            <span>@Model.AutorEmail · </span>
-                        }
                         Publicado el <time datetime="@v.FechaCreacion.ToString("o")">@v.FechaCreacion.ToString("dd MMM yyyy")</time>
                     </div>
                 </div>

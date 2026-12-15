@@ -56,7 +56,7 @@ img { max-width: 100%; display: block; }
 .center { text-align: center; }
 
 /* ---------- Layout ---------- */
-.container { width: 100%; max-width: 1120px; margin: 0 auto; padding: 24px 16px 120px; }
+.container { width: 100%; max-width: 1400px; margin: 0 auto; padding: 24px 16px 120px; }
 .container.narrow { max-width: 760px; }
 .page-title { text-align: center; margin: 8px 0 24px; }
 .page-sub { text-align: center; margin: -16px 0 24px; }
@@ -148,8 +148,8 @@ textarea.field { height: auto; min-height: 120px; padding: 12px 14px; resize: ve
 .review-form { padding: 20px; margin-bottom: 28px; }
 .review-form-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
 .review-form-footer .rating-label { display: flex; align-items: center; gap: 10px; }
-.review-list { display: grid; gap: 14px; }
-.review-card { width: 100%; min-height: 140px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.review-list { width: 100%; display: grid; gap: 14px; max-width: 1200px;}
+.review-card { width: 100%;  min-height: 140px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
 .review-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .review-author { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .review-author span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
