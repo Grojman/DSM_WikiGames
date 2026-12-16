@@ -6,6 +6,7 @@
     ViewData["Title"] = "Notificaciones";
     ViewData["Page"] = "notificaciones";
     var total = Model.Notificaciones.Count;
+    var prevMaxId = ViewData["NotifPrevMaxId"] as int? ?? int.MaxValue;
 }
 
 <main class="container narrow">
@@ -64,17 +65,42 @@
             var destino = n.RechazoId is int rid
                 ? Url.Action("Details", "Rechazo", new { id = rid })
                 : Url.Action("Detalle", "Notificacion", new { id = n.Id });
+            var esNueva = n.Id > prevMaxId;
+            var esAlerta = n.RechazoId.HasValue || n.DenunciaId.HasValue;
 
-            <article class="card report-card list-card"
+            <article class="card report-card list-card @(esNueva ? "notif-card-new" : "")"
                      data-href="@destino" tabindex="0">
 
                 <div class="report-main">
-                    <span class="avatar">
-                        <span data-icon="@(n.RechazoId.HasValue || n.DenunciaId.HasValue ? "flag" : "bell")"></span>
+                    <span class="avatar @(!esAlerta ? "notif-avatar" : "") @(esNueva && !esAlerta ? "has-new" : "")">
+                        @if (esAlerta)
+                        {
+                            <span data-icon="flag"></span>
+                        }
+                        else if (esNueva)
+                        {
+                            <span class="notif-icon-stack" aria-hidden="true">
+                                <img class="nav-notif-img nav-notif-base" src="~/assets/images/IconoNotificacionesNuevas.svg" alt="" asp-append-version="true">
+                                <img class="nav-notif-img nav-notif-hover" src="~/assets/images/IconoNotificacionesNuevasHover.svg" alt="" asp-append-version="true">
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="notif-icon-stack" aria-hidden="true">
+                                <img class="nav-notif-img nav-notif-base" src="~/assets/images/IconoNotificaciones.svg" alt="" asp-append-version="true">
+                                <img class="nav-notif-img nav-notif-hover" src="~/assets/images/IconoNotificacionesHover.svg" alt="" asp-append-version="true">
+                            </span>
+                        }
                     </span>
 
                     <div>
-                        <strong>@n.Texto</strong>
+                        <div class="notif-card-head">
+                            <strong>@n.Texto</strong>
+                            @if (esNueva)
+                            {
+                                <span class="notif-new-tag">Nueva</span>
+                            }
+                        </div>
                         <div class="muted">
                             <time datetime="@n.Fecha.ToString("o")">
                                 @n.Fecha.ToString("dd MMM yyyy")

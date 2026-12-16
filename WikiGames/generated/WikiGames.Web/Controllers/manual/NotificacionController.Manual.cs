@@ -1,5 +1,6 @@
 // HARIA-WEB MVC managed manual-controller
 /*PROTECTED REGION ID(NotificacionController_manual_usings) ENABLED START*/
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using WikiGames.Domain.Entities;
@@ -39,8 +40,22 @@ public async Task<IActionResult> Lista(string? q, DateTime? fecha)
 
     var filtro = q?.Trim();
 
-    var notificaciones = (await unitOfWork.NotificacionRepository.ReadAllAsync())
-        .Where(n => n.Notificados.Any(u => u.Id == usuarioId.Value));
+    var todasUsuario = (await unitOfWork.NotificacionRepository.ReadAllAsync())
+        .Where(n => n.Notificados.Any(u => u.Id == usuarioId.Value))
+        .ToList();
+
+    var claveVistas = WikiGamesPaginas.ClaveNotificacionesVistas(usuarioId.Value);
+    var prevMaxId = HttpContext.Session.GetInt32(claveVistas) ?? 0;
+    ViewData["NotifPrevMaxId"] = prevMaxId;
+
+    if (string.IsNullOrWhiteSpace(filtro) && !fecha.HasValue && todasUsuario.Count > 0)
+    {
+        var maxId = todasUsuario.Max(n => n.Id);
+        if (maxId > prevMaxId)
+            HttpContext.Session.SetInt32(claveVistas, maxId);
+    }
+
+    IEnumerable<Notificacion> notificaciones = todasUsuario;
 
     // Filtro por texto
     if (!string.IsNullOrWhiteSpace(filtro))
@@ -92,6 +107,11 @@ public async Task<IActionResult> Lista(string? q, DateTime? fecha)
         await using var unitOfWork = _formUnitOfWorkFactory.Create();
         var entity = await unitOfWork.NotificacionRepository.ReadAsync(id);
         if (entity is null || !entity.Notificados.Any(u => u.Id == usuarioId.Value)) return NotFound();
+
+        var claveVistas = WikiGamesPaginas.ClaveNotificacionesVistas(usuarioId.Value);
+        var prevMaxId = HttpContext.Session.GetInt32(claveVistas) ?? 0;
+        if (entity.Id > prevMaxId)
+            HttpContext.Session.SetInt32(claveVistas, entity.Id);
 
         var misVideojuegos = (await unitOfWork.VideojuegoRepository.ReadAllAsync())
             .Where(v => v.UsuarioCreador?.Id == usuarioId.Value)

@@ -4,6 +4,7 @@
     Layout = "_WikiGamesLayout";
     ViewData["Title"] = "Detalle de notificación";
     ViewData["Page"] = "notificacion";
+    var esAlerta = Model.RechazoId.HasValue || Model.DenunciaId.HasValue;
 }
 
 <main class="container narrow">
@@ -14,7 +15,19 @@
     <article class="card form-card" aria-label="Contenido de la notificación">
         <div class="review-head">
             <div class="review-author">
-                <span class="avatar lg"><span data-icon="@(Model.RechazoId.HasValue || Model.DenunciaId.HasValue ? "flag" : "bell")"></span></span>
+                <span class="avatar lg @(!esAlerta ? "notif-avatar" : "")">
+                    @if (esAlerta)
+                    {
+                        <span data-icon="flag"></span>
+                    }
+                    else
+                    {
+                        <span class="notif-icon-stack" aria-hidden="true">
+                            <img class="nav-notif-img nav-notif-base" src="~/assets/images/IconoNotificaciones.svg" alt="" asp-append-version="true">
+                            <img class="nav-notif-img nav-notif-hover" src="~/assets/images/IconoNotificacionesHover.svg" alt="" asp-append-version="true">
+                        </span>
+                    }
+                </span>
                 <div>
                     <strong>Aviso del sistema</strong>
                     <div class="muted">

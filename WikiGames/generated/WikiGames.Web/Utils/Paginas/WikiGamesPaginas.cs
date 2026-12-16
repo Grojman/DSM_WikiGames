@@ -23,6 +23,9 @@ public static class WikiGamesPaginas
         return int.TryParse(user.FindFirstValue(ClaimTypes.Name), out var id) ? id : null;
     }
 
+    /// <summary>Clave de sesión que guarda el mayor Id de notificación ya visto por un usuario.</summary>
+    public static string ClaveNotificacionesVistas(int usuarioId) => $"NotifVistasMaxId:{usuarioId}";
+
     /// <summary>Categorías ordenadas en árbol: cada raíz seguida de sus hijas (recursivo), con su nivel.</summary>
     public static List<CategoriaOpcionViewModel> ArbolCategorias(IEnumerable<Categoria> categorias)
     {
