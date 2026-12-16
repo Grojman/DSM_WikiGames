@@ -36,9 +36,27 @@
             </div>
             <div class="report-actions">
                 <a class="btn btn-sm" asp-controller="Usuario" asp-action="Ajustes"><span data-icon="settings"></span>Ajustes</a>
-                <a class="btn btn-sm btn-primary" asp-controller="Videojuego" asp-action="Nuevo"><span data-icon="plus"></span>Publicar</a>
             </div>
         </div>
+
+        <details class="comment-reply-box" style="margin-top: 16px;">
+            <summary class="btn btn-sm"><span data-icon="user"></span>Editar nombre o correo</summary>
+            <form method="post" asp-controller="Usuario" asp-action="EditarPerfil" style="margin-top: 14px;">
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label class="label" for="perfil-nombre">Nombre de usuario <span class="req" aria-hidden="true">*</span></label>
+                        <input id="perfil-nombre" name="name" value="@u.Name" class="field" type="text" maxlength="80" required autocomplete="username">
+                    </div>
+                    <div class="form-group">
+                        <label class="label" for="perfil-email">Correo electrónico <span class="req" aria-hidden="true">*</span></label>
+                        <input id="perfil-email" name="email" value="@u.Email" class="field" type="email" required autocomplete="email">
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-sm btn-primary"><span data-icon="check"></span>Guardar cambios</button>
+                </div>
+            </form>
+        </details>
     </section>
 
     <h2 class="page-title" style="margin-top: 32px;">Mis videojuegos</h2>
@@ -89,12 +107,18 @@
                     </div>
                 </div>
                 <div class="report-actions">
-                    <a class="btn btn-sm" asp-controller="Videojuego" asp-action="Ficha" asp-route-id="@v.Id">Ver ficha</a>
                     <a class="btn btn-sm" asp-controller="Videojuego" asp-action="Editar" asp-route-id="@v.Id">Editar</a>
                     @if (v.Estado == EstadoContenido.Rechazado && v.RechazoId is int rechazoId)
                     {
                         <a class="btn btn-sm btn-primary" asp-controller="Rechazo" asp-action="Details" asp-route-id="@rechazoId">Ver rechazo</a>
                     }
+                    <form class="inline-form" method="post" asp-controller="Usuario" asp-action="EliminarVideojuego" asp-route-id="@v.Id" asp-route-estado="@Model.Estado"
+                          data-confirm-title="Eliminar videojuego" data-confirm-ok="Eliminar" data-confirm-icon="trash"
+                          data-confirm="¿Seguro que quieres borrarlo?">
+                        <button type="submit" class="icon-btn btn-danger" title="Eliminar videojuego" aria-label="Eliminar @v.Titulo">
+                            <span data-icon="trash"></span>
+                        </button>
+                    </form>
                 </div>
             </article>
         }

@@ -8,64 +8,72 @@
     var categoriasJson = Model.Categorias.Select(c => new { id = c.Id, name = c.Name, padre = c.PadreName ?? "" });
 }
 
-<main class="container narrow">
+<main class="container split-container">
     <h1 class="page-title">Crear un videojuego</h1>
     <p class="page-sub muted">Tu publicación quedará pendiente hasta que un moderador la apruebe.</p>
 
-    <form id="form" class="card form-card" method="post" enctype="multipart/form-data" asp-controller="Videojuego" asp-action="Nuevo" novalidate>
-        <div asp-validation-summary="ModelOnly"></div>
+    <form id="form" class="game-form-grid" method="post" enctype="multipart/form-data" asp-controller="Videojuego" asp-action="Nuevo" novalidate>
+        <div class="card form-card game-form-main">
+            <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
 
-        <div class="form-group">
-            <label class="label" for="titulo">Título <span class="req" aria-hidden="true">*</span></label>
-            <input asp-for="Titulo" id="titulo" class="field @(tituloInvalido ? "invalid" : "")" type="text" maxlength="120" required aria-required="true" aria-describedby="titulo-error" placeholder="Nombre de tu videojuego">
-            <p class="error-msg" id="titulo-error">@(ViewData.ModelState[nameof(Model.Titulo)]?.Errors.FirstOrDefault()?.ErrorMessage ?? "El título es obligatorio.")</p>
+            <div class="form-row-2">
+                <div class="form-group">
+                    <label class="label" for="titulo">Título <span class="req" aria-hidden="true">*</span></label>
+                    <input asp-for="Titulo" id="titulo" class="field @(tituloInvalido ? "invalid" : "")" type="text" maxlength="120" required aria-required="true" aria-describedby="titulo-error" placeholder="Nombre de tu videojuego">
+                    <p class="error-msg" id="titulo-error">@(ViewData.ModelState[nameof(Model.Titulo)]?.Errors.FirstOrDefault()?.ErrorMessage ?? "El título es obligatorio.")</p>
+                </div>
+
+                <div class="form-group">
+                    <label class="label" for="enlace">Enlace externo</label>
+                    <input asp-for="Enlace" id="enlace" class="field" type="url" inputmode="url" placeholder="https://tu-estudio.com/juego">
+                    <p class="hint">Opcional. Web del estudio, itch.io, Steam…</p>
+                    <span asp-validation-for="Enlace" class="field-validation-error"></span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="label" for="texto">Descripción</label>
+                <textarea asp-for="Texto" id="texto" class="field" rows="6" placeholder="Cuenta de qué trata, qué incluye la demo y qué tipo de feedback buscas…"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label class="label" for="cat-q">Categorías</label>
+                <div class="cat-picker">
+                    <div class="search">
+                        <span data-icon="search"></span>
+                        <input id="cat-q" class="field" type="search" placeholder="Buscar categorías…" autocomplete="off"
+                               role="combobox" aria-expanded="false" aria-controls="cat-results" aria-autocomplete="list">
+                    </div>
+                    <div id="cat-results" class="cat-results" role="listbox" hidden></div>
+                </div>
+                <div id="cat-selected" class="cat-selected" aria-label="Categorías seleccionadas" aria-live="polite"></div>
+                <div id="cat-hidden" hidden></div>
+                <p class="hint">Pulsa sobre una categoría añadida para quitarla.</p>
+                <span asp-validation-for="CategoriaIds" class="field-validation-error"></span>
+            </div>
+
+            <div class="form-actions game-form-actions">
+                <a class="btn btn-ghost" asp-controller="Home" asp-action="Index">Cancelar</a>
+                <button class="btn btn-primary" type="submit"><span data-icon="plus"></span>Enviar solicitud</button>
+            </div>
         </div>
 
-        <div class="form-group">
-            <label class="label" for="texto">Descripción</label>
-            <textarea asp-for="Texto" id="texto" class="field" rows="5" placeholder="Cuenta de qué trata, qué incluye la demo y qué tipo de feedback buscas…"></textarea>
-        </div>
-
-        <div class="form-group">
-            <span class="label" id="imagen-label">Imagen</span>
-            <label id="dropzone" class="dropzone">
+        <aside class="card form-card game-form-cover" aria-label="Portada del videojuego">
+            <div class="cover-panel-head">
+                <span class="label" id="imagen-label" style="margin: 0;">Portada</span>
+                <span class="muted">3:4 · PNG / JPG</span>
+            </div>
+            <label id="dropzone" class="dropzone cover-dropzone">
                 <input asp-for="Imagen" id="imagen" type="file" accept="image/png, image/jpeg" aria-labelledby="imagen-label">
-                <div id="dz-content">
+                <div id="dz-content" class="dz-content">
                     <span data-icon="image"></span>
                     <div><strong>Haz clic</strong> o arrastra una imagen</div>
-                    <div class="hint">PNG o JPEG</div>
+                    <div class="hint">PNG o JPEG · máx. 5 MB</div>
                 </div>
             </label>
-            <span asp-validation-for="Imagen" class="hint"></span>
-        </div>
-
-        <div class="form-group">
-            <label class="label" for="enlace">Enlace externo</label>
-            <input asp-for="Enlace" id="enlace" class="field" type="url" inputmode="url" placeholder="https://tu-estudio.com/juego">
-            <p class="hint">Opcional. Web del estudio, página de itch.io, Steam…</p>
-            <span asp-validation-for="Enlace" class="hint"></span>
-        </div>
-
-        <div class="form-group">
-            <label class="label" for="cat-q">Categorías</label>
-            <div class="cat-picker">
-                <div class="search">
-                    <span data-icon="search"></span>
-                    <input id="cat-q" class="field" type="search" placeholder="Buscar categorías…" autocomplete="off"
-                           role="combobox" aria-expanded="false" aria-controls="cat-results" aria-autocomplete="list">
-                </div>
-                <div id="cat-results" class="cat-results" role="listbox" hidden></div>
-            </div>
-            <div id="cat-selected" class="cat-selected" aria-label="Categorías seleccionadas" aria-live="polite"></div>
-            <div id="cat-hidden" hidden></div>
-            <p class="hint">Pulsa sobre una categoría añadida para quitarla.</p>
-            <span asp-validation-for="CategoriaIds" class="hint"></span>
-        </div>
-
-        <div class="form-actions">
-            <a class="btn btn-ghost" asp-controller="Home" asp-action="Index">Cancelar</a>
-            <button class="btn btn-primary" type="submit">Enviar solicitud</button>
-        </div>
+            <span asp-validation-for="Imagen" class="field-validation-error"></span>
+            <p class="hint" style="margin: 12px 0 0;">Si no subes una imagen, se mostrará automáticamente una portada con el título del videojuego.</p>
+        </aside>
     </form>
 </main>
 

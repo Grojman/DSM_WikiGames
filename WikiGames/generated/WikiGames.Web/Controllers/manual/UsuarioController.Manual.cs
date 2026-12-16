@@ -246,4 +246,130 @@ public partial class UsuarioController
             Videojuegos = videojuegos,
         });
     }
+
+    /// <summary>Actualiza el nombre y/o correo del usuario actual (Usuario.modify) y renueva la cookie de sesión.</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditarPerfil(string? name, string? email)
+    {
+        var usuarioId = WikiGamesPaginas.UsuarioActualId(User);
+        if (usuarioId is null) return Challenge();
+
+        var nuevoNombre = name?.Trim() ?? string.Empty;
+        var nuevoEmail = email?.Trim() ?? string.Empty;
+
+        if (string.IsNullOrWhiteSpace(nuevoNombre) || nuevoNombre.Length > 80)
+        {
+            TempData["Toast"] = "Indica un nombre de usuario válido (máximo 80 caracteres)";
+            return RedirectToAction(nameof(Perfil));
+        }
+
+        if (string.IsNullOrWhiteSpace(nuevoEmail) || !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(nuevoEmail))
+        {
+            TempData["Toast"] = "Indica un correo electrónico válido";
+            return RedirectToAction(nameof(Perfil));
+        }
+
+        await using var unitOfWork = _useCaseUnitOfWorkFactory.Create();
+        var entity = await unitOfWork.UsuarioRepository.ReadAsync(usuarioId.Value);
+        if (entity is null) return Challenge();
+
+        if (string.Equals(entity.Name, nuevoNombre, StringComparison.Ordinal)
+            && string.Equals(entity.Email, nuevoEmail, StringComparison.Ordinal))
+        {
+            TempData["Toast"] = "No hay cambios que guardar";
+            return RedirectToAction(nameof(Perfil));
+        }
+
+        var otros = (await unitOfWork.UsuarioRepository.ReadAllAsync())
+            .Where(u => u.Id != usuarioId.Value)
+            .ToList();
+        if (otros.Any(u => string.Equals(u.Name, nuevoNombre, StringComparison.OrdinalIgnoreCase)))
+        {
+            TempData["Toast"] = $"El nombre «{nuevoNombre}» ya está en uso";
+            return RedirectToAction(nameof(Perfil));
+        }
+        if (otros.Any(u => string.Equals(u.Email, nuevoEmail, StringComparison.OrdinalIgnoreCase)))
+        {
+            TempData["Toast"] = $"El correo «{nuevoEmail}» ya está en uso";
+            return RedirectToAction(nameof(Perfil));
+        }
+
+        try
+        {
+            await unitOfWork.BeginTransactionAsync("MVC.Usuario.EditarPerfil");
+            await new UsuarioService(unitOfWork).ModifyAsync(entity.Id, nuevoNombre, nuevoEmail, entity.Password, entity.RolUsuario);
+            await unitOfWork.CommitAsync();
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            await unitOfWork.RollbackAsync();
+            _logger.LogError(error, "Could not update profile for Usuario {Id}.", entity.Id);
+            TempData["Toast"] = "No se han podido guardar los cambios";
+            return RedirectToAction(nameof(Perfil));
+        }
+
+        entity.Name = nuevoNombre;
+        entity.Email = nuevoEmail;
+        await HariaWebAuthentication.SignInAsync(HttpContext, "Usuario", entity.Id, entity);
+        HttpContext.Session.SetUser(UsuarioAssembler.ToViewModel(entity));
+
+        TempData["Toast"] = "Perfil actualizado";
+        return RedirectToAction(nameof(Perfil));
+    }
+
+    /// <summary>Elimina un videojuego propio desde Mi perfil, limpiando sus relaciones y contenido hijo.</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EliminarVideojuego(int id, EstadoContenido? estado,
+        [FromServices] WikiGames.Web.Utils.Files.IWebFileStorage files)
+    {
+        var usuarioId = WikiGamesPaginas.UsuarioActualId(User);
+        if (usuarioId is null) return Challenge();
+
+        await using var unitOfWork = _useCaseUnitOfWorkFactory.Create();
+        var videojuego = await unitOfWork.VideojuegoRepository.ReadAsync(id);
+        if (videojuego is null) return NotFound();
+        if (videojuego.UsuarioCreador?.Id != usuarioId.Value) return Forbid();
+
+        var titulo = videojuego.Titulo;
+        var imagen = videojuego.Imagen;
+
+        try
+        {
+            await unitOfWork.BeginTransactionAsync("MVC.Usuario.EliminarVideojuego");
+
+            var contenidoService = new ContenidoService(unitOfWork);
+            await contenidoService.LimpiarRelacionesAsync(videojuego);
+            videojuego.Categorias.Clear();
+
+            foreach (var valoracion in videojuego.Valoraciones.ToList())
+                await contenidoService.LimpiarRelacionesAsync(valoracion);
+
+            foreach (var tema in videojuego.Temas.ToList())
+                await contenidoService.BorrarTemaConComentariosAsync(tema);
+            videojuego.Temas.Clear();
+
+            var rechazo = videojuego.Rechazo;
+            videojuego.Rechazo = null;
+            await unitOfWork.VideojuegoRepository.SaveAsync(videojuego);
+            if (rechazo is not null)
+                await unitOfWork.RechazoRepository.DeleteAsync(rechazo);
+
+            await new VideojuegoService(unitOfWork).DestroyAsync(id);
+            await unitOfWork.CommitAsync();
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            await unitOfWork.RollbackAsync();
+            _logger.LogError(error, "Could not delete own Videojuego {Id} for Usuario {UsuarioId}.", id, usuarioId.Value);
+            TempData["Toast"] = $"No se ha podido eliminar «{titulo}»";
+            return RedirectToAction(nameof(Perfil), new { estado });
+        }
+
+        await files.DeleteEntityFileAsync(WikiGamesPaginas.ImagenGestionada(imagen));
+
+        TempData["Toast"] = $"Videojuego «{titulo}» eliminado";
+        return RedirectToAction(nameof(Perfil), new { estado });
+    }
 }
