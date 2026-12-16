@@ -697,26 +697,34 @@ input[type="date"].field::-webkit-calendar-picker-indicator { filter: invert(.85
 }
 
 /* =====================================================================
- * ICONO PERSONALIZADO DE NOTIFICACIONES (4 estados vectoriales)
+ * ICONO PERSONALIZADO DE NOTIFICACIONES (4 estados vectoriales, sin caja)
  * ===================================================================== */
-.icon-btn.nav-notif {
+.icon-btn.nav-notif,
+.icon-btn.nav-notif:hover,
+.icon-btn.nav-notif:focus-visible,
+.icon-btn.nav-notif.active,
+.icon-btn.nav-notif.has-new,
+.icon-btn.nav-notif.has-new:hover,
+.icon-btn.nav-notif.has-new:focus-visible {
   position: relative;
   overflow: visible;
   padding: 0;
-  transition: background .18s ease, border-color .18s ease, box-shadow .22s ease;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
 }
 .nav-notif-stack, .notif-icon-stack {
   position: relative;
   display: block;
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   transform-origin: 50% 62%;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45));
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .48));
   transition: transform .22s cubic-bezier(.34, 1.56, .64, 1), filter .22s ease;
 }
 .nav-notif.has-new .nav-notif-stack {
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   margin: -2px -2px 0 0;
   animation: wg-notif-wiggle 4.2s cubic-bezier(.36, .07, .19, .97) infinite;
 }
@@ -740,42 +748,28 @@ input[type="date"].field::-webkit-calendar-picker-indicator { filter: invert(.85
 .icon-btn.nav-notif:focus-visible .nav-notif-hover,
 .icon-btn.nav-notif.active .nav-notif-hover { opacity: 1; }
 
-.icon-btn.nav-notif:hover,
-.icon-btn.nav-notif:focus-visible,
-.icon-btn.nav-notif.active {
-  border-color: var(--main-scnd-color);
-  background: color-mix(in srgb, var(--main-color) 18%, var(--bg-thrd-color));
+.icon-btn.nav-notif.active .nav-notif-stack {
+  filter: drop-shadow(0 2px 6px rgba(234, 0, 0, .48));
 }
 .icon-btn.nav-notif:hover .nav-notif-stack,
 .icon-btn.nav-notif:focus-visible .nav-notif-stack {
   animation: none;
   transform: scale(1.16) rotate(-6deg) translateY(-1px);
-  filter: drop-shadow(0 3px 7px rgba(234, 0, 0, .48));
+  filter: drop-shadow(0 3px 8px rgba(234, 0, 0, .55));
 }
 .icon-btn.nav-notif:active .nav-notif-stack {
   transform: scale(.96) rotate(-2deg);
 }
 
-/* Alerta animada cuando hay notificaciones sin leer */
-.icon-btn.nav-notif.has-new {
-  border-color: color-mix(in srgb, var(--main-scnd-color) 75%, transparent);
-  background: color-mix(in srgb, var(--main-color) 12%, var(--bg-scnd-color));
-  animation: wg-notif-pulse 4.2s ease-out infinite;
-}
-.icon-btn.nav-notif.has-new:hover,
-.icon-btn.nav-notif.has-new:focus-visible {
-  animation: none;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--main-color) 35%, transparent);
-}
-
-/* Tarjetas de notificaciones y vista de detalle */
+/* Tarjetas de notificaciones y vista de detalle (también sin marco cuadrado) */
 .avatar.notif-avatar {
   overflow: visible;
-  background: color-mix(in srgb, var(--bg-thrd-color) 80%, var(--bg-color));
+  border-color: transparent;
+  background: transparent;
 }
-.avatar.notif-avatar .notif-icon-stack { width: 28px; height: 28px; }
-.avatar.notif-avatar.has-new .notif-icon-stack { width: 32px; height: 32px; margin: -2px -2px 0 0; }
-.avatar.lg.notif-avatar .notif-icon-stack { width: 38px; height: 38px; }
+.avatar.notif-avatar .notif-icon-stack { width: 34px; height: 34px; }
+.avatar.notif-avatar.has-new .notif-icon-stack { width: 38px; height: 38px; margin: -2px -2px 0 0; }
+.avatar.lg.notif-avatar .notif-icon-stack { width: 46px; height: 46px; }
 .list-card:hover .notif-avatar .nav-notif-base,
 .list-card:focus-visible .notif-avatar .nav-notif-base,
 .avatar.lg.notif-avatar:hover .nav-notif-base { opacity: 0; }
@@ -786,7 +780,7 @@ input[type="date"].field::-webkit-calendar-picker-indicator { filter: invert(.85
 .list-card:focus-visible .notif-avatar .notif-icon-stack,
 .avatar.lg.notif-avatar:hover .notif-icon-stack {
   transform: scale(1.14) rotate(-5deg);
-  filter: drop-shadow(0 3px 6px rgba(234, 0, 0, .42));
+  filter: drop-shadow(0 3px 6px rgba(234, 0, 0, .48));
 }
 .notif-card-new {
   border-left: 3px solid var(--main-color);
@@ -811,29 +805,34 @@ input[type="date"].field::-webkit-calendar-picker-indicator { filter: invert(.85
 }
 
 @keyframes wg-notif-wiggle {
-  0%, 4%, 26%, 100% { transform: scale(1) rotate(0deg); }
-  8% { transform: scale(1.12) rotate(-10deg) translateY(-1px); }
-  12% { transform: scale(1.1) rotate(8deg) translateY(-1px); }
-  16% { transform: scale(1.06) rotate(-6deg); }
+  0%, 4%, 26%, 100% {
+    transform: scale(1) rotate(0deg);
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .48));
+  }
+  8% {
+    transform: scale(1.12) rotate(-10deg) translateY(-1px);
+    filter: drop-shadow(0 0 8px rgba(234, 0, 0, .7));
+  }
+  12% {
+    transform: scale(1.1) rotate(8deg) translateY(-1px);
+    filter: drop-shadow(0 0 7px rgba(234, 0, 0, .55));
+  }
+  16% {
+    transform: scale(1.06) rotate(-6deg);
+    filter: drop-shadow(0 0 5px rgba(234, 0, 0, .35));
+  }
   20% { transform: scale(1.03) rotate(4deg); }
   23% { transform: scale(1) rotate(-2deg); }
 }
-@keyframes wg-notif-pulse {
-  0%, 4% { box-shadow: 0 0 0 0 rgba(234, 0, 0, 0); }
-  8% { box-shadow: 0 0 0 0 rgba(234, 0, 0, .55); }
-  26% { box-shadow: 0 0 0 9px rgba(234, 0, 0, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(234, 0, 0, 0); }
-}
 
 @media (max-width: 560px) {
-  .nav-notif-stack { width: 28px; height: 28px; }
-  .nav-notif.has-new .nav-notif-stack { width: 32px; height: 32px; margin: 0; }
+  .nav-notif-stack { width: 32px; height: 32px; }
+  .nav-notif.has-new .nav-notif-stack { width: 36px; height: 36px; margin: 0; }
 }
 @media (pointer: coarse) {
   .icon-btn.nav-notif:hover .nav-notif-stack,
   .list-card:hover .notif-avatar .notif-icon-stack { transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .icon-btn.nav-notif.has-new,
   .nav-notif.has-new .nav-notif-stack { animation: none; }
 }
